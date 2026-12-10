@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrismBinder · WebGL HDR Holographic Card Binder & Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 4L26 16L16 28L6 16Z' fill='%2338bdf8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20 12L12 22L4 12L12 2Z" stroke="#fff" stroke-width="2" fill="rgba(255,255,255,0.2)"/>
+            <path d="M12 6.5L16.2 12L12 17.5L7.8 12L12 6.5Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            PrismBinder
+            <span class="brand-badge">WebGL HDR · MIT</span>
+          </div>
+          <div class="brand-sub" id="brandSub">Nano Banana 3 原生拆层 · WebGL HDR 实体卡牌工艺与电子卡册</div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-primary" id="importBtn">+ 导入我的图层</button>
+        <button type="button" class="btn" id="langBtn">EN</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-card" id="stageCard" aria-label="WebGL HDR 全息卡牌交互展台">
+        <div class="stage-toolbar">
+          <span class="stage-pill" id="stagePill">PrismBinder · WebGL HDR</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm" id="gyroBtn">开启陀螺仪</button>
+            <button type="button" class="btn btn-sm" id="immersiveBtn">沉浸全屏</button>
+          </div>
+        </div>
+
+        <div class="scene-3d">
+          <div class="card-rig" id="cardRig" tabindex="0" role="application" aria-label="3D 全息卡片，按方向键旋转、空格或回车翻面">
+            <!-- Toggleable Graded Acrylic Slab Housing -->
+            <div class="slab-housing" aria-hidden="true">
+              <div class="slab-label">
+                <div class="slab-label-left">
+                  <strong id="slabTopLeft">2026 PRISM BINDER</strong>
+                  <span id="slabSubLeft">KITSUNE ECLIPSE - ETCHED</span>
+                </div>
+                <div class="slab-label-right">
+                  <strong id="slabGrade">PRISM 10</strong>
+                  <span id="slabTopRight">#001</span>
+                  <span id="slabCert">PB-2026-0001</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-face-front">
+              <canvas id="holoCanvas"></canvas>
+            </div>
+            <div class="card-face-back">
+              <img id="backImg" alt="PrismBinder 金属星盘卡背" />
+            </div>
+          </div>
+        </div>
+
+        <div class="explode-legend" id="explodeLegend" data-visible="false" aria-hidden="true"></div>
+        <p class="stage-hint" id="stageHint">悬停或拖动转卡 · 点击翻看卡背 · 手机打开支持陀螺仪</p>
+      </section>
+
+      <aside class="panel">
+        <div class="card-meta-head">
+          <div>
+            <h1 id="cardName">PrismBinder</h1>
+            <p id="cardSet">WebGL HDR Holographic Card</p>
+          </div>
+          <span class="rarity-chip" id="cardRarity">MYTHIC</span>
+        </div>
+
+        <div>
+          <div class="section-label" id="finishLabel">实体卡牌 WebGL HDR 工艺（6 种）</div>
+          <div class="finish-grid" id="finishGrid"></div>
+        </div>
+
+        <div class="action-grid">
+          <button type="button" class="btn btn-primary" id="playBtn">暂停晃动</button>
+          <button type="button" class="btn" id="explodeBtn">3D 炸开图层</button>
+          <button type="button" class="btn btn-gold" id="slabBtn">切换裸卡</button>
+          <button type="button" class="btn" id="flipBtn">翻看卡背</button>
+          <button type="button" class="btn" id="resetBtn">回正视角</button>
+          <button type="button" class="btn btn-rec" id="recordBtn">录制 60fps 竖屏样片</button>
+        </div>
+
+        <div class="slider-group">
+          <label class="slider-row">
+            <div class="slider-head">
+              <span id="depthLabel">立体景深（负值凹陷 / 正值破框）</span>
+              <output id="depthOut" for="depthSlider">+1.45×</output>
+            </div>
+            <input id="depthSlider" type="range" min="-2.5" max="2.5" step="0.05" value="1.45" />
+          </label>
+          <label class="slider-row">
+            <div class="slider-head">
+              <span id="glowLabel">HDR 轮廓流光强度</span>
+              <output id="glowOut" for="glowSlider">0.72×</output>
+            </div>
+            <input id="glowSlider" type="range" min="0" max="2.5" step="0.05" value="0.72" />
+          </label>
+          <label class="slider-row">
+            <div class="slider-head">
+              <span id="foilLabel">工艺反光强度</span>
+              <output id="foilOut" for="foilSlider">100%</output>
+            </div>
+            <input id="foilSlider" type="range" min="0" max="1.4" step="0.05" value="1.0" />
+          </label>
+        </div>
+
+        <div class="status-toast" id="statusToast" aria-live="polite"></div>
+      </aside>
+    </main>
+
+    <section class="binder-section" aria-label="电子卡册收藏列表">
+      <div class="binder-header">
+        <h2 id="binderTitle">我的电子卡册（点开任意卡全屏把玩）</h2>
+      </div>
+      <div class="binder-grid" id="binderGrid"></div>
+    </section>
+  </div>
+
+  <!-- Native Modal Dialog with declarative closedby="any" + Safari fallback -->
+  <dialog id="importDialog" class="pb-dialog" closedby="any" aria-labelledby="importTitle">
+    <div class="dialog-head">
+      <h3 id="importTitle">导入你的 Nano Banana 3 分层素材</h3>
+      <button type="button" class="btn btn-sm" id="closeImportBtn" aria-label="Close">✕</button>
+    </div>
+    <p id="importDesc" style="margin:0 0 12px; font-size:12.5px; color:#94a3b8; line-height:1.55;"></p>
+    <form id="importForm">
+      <label style="display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:600; color:#cbd5e1;">
+        <span id="importNameLabel">卡片名称</span>
+        <input id="inputCardName" class="text-input" type="text" placeholder="e.g. Obsidian Phoenix #004" />
+      </label>
+      <div class="import-grid">
+        <div class="drop-field">
+          <label for="fileBg" id="importBgLabel">L0 背景底图 (必选)</label>
+          <input id="fileBg" type="file" accept="image/*" required />
+        </div>
+        <div class="drop-field">
+          <label for="fileChar" id="importCharLabel">L1 透明角色 (必选)</label>
+          <input id="fileChar" type="file" accept="image/*" required />
+        </div>
+        <div class="drop-field">
+          <label for="fileUi" id="importUiLabel">L2 透明卡框/文字 (必选)</label>
+          <input id="fileUi" type="file" accept="image/*" required />
+        </div>
+        <div class="drop-field">
+          <label for="fileStruct" id="importStructLabel">L3 轮廓线稿 (可选·自动提取)</label>
+          <input id="fileStruct" type="file" accept="image/*" />
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" id="cancelImportBtn">取消</button>
+        <button type="submit" class="btn btn-primary" id="importSubmitBtn">加入卡册并预览</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

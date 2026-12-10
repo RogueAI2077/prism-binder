@@ -1,0 +1,14 @@
+# Private local decks & third-party card assets (never push to public repos)
+assets/local-cards.json
+assets/cards/local-*/
+raw_imports/
+qa/
+
+# Local credentials & OS noise
+.env
+*.env
+.DS_Store
+__pycache__/
+*.pyc
+*.webm
+*.mp4
