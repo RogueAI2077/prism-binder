@@ -295,35 +295,36 @@ html, body {
   opacity: 0;
 }
 
-/* Optional Promotional Artist Signature Watermark (left / right / off) */
+/* Optional Promotional Artist Signature Watermark (top-center / top-left / top-right / off — never covers card!) */
 .artist-sig-overlay {
   position: absolute;
-  bottom: 42px;
+  top: 52px;
   z-index: 12;
   display: none;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 4px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(8, 12, 22, 0.56);
-  border: 1px solid rgba(250, 204, 21, 0.34);
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.52);
+  border: 1px solid rgba(250, 204, 21, 0.28);
   backdrop-filter: blur(8px);
   pointer-events: none;
 }
-.artist-sig-overlay[data-pos="left"] { display: flex; left: 20px; }
-.artist-sig-overlay[data-pos="right"] { display: flex; right: 20px; }
+.artist-sig-overlay[data-pos="top"]   { display: flex; left: 50%; transform: translateX(-50%); }
+.artist-sig-overlay[data-pos="left"]  { display: flex; left: 16px; }
+.artist-sig-overlay[data-pos="right"] { display: flex; right: 16px; }
 .artist-sig-overlay img {
-  height: 62px;
+  height: 36px;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 2px 10px rgba(250, 204, 21, 0.45));
+  filter: drop-shadow(0 1px 6px rgba(250, 204, 21, 0.45));
 }
 .artist-sig-meta {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  line-height: 1.25;
+  align-items: flex-start;
+  line-height: 1.2;
 }
 .artist-sig-meta strong {
   font-size: 11px;

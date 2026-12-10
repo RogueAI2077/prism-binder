@@ -231,8 +231,8 @@ function updateLabels() {
   if (dom.sigPosBtn && activeCard?.artistSig) {
     const posText =
       lang === 'zh'
-        ? { off: '画师签名：关', left: '画师签名：左下', right: '画师签名：右下' }[settings.sigPos]
-        : { off: 'Sig: Off', left: 'Sig: Left', right: 'Sig: Right' }[settings.sigPos];
+        ? { off: '画师签名：关', top: '画师签名：顶部', left: '画师签名：左上', right: '画师签名：右上' }[settings.sigPos]
+        : { off: 'Sig: Off', top: 'Sig: Top', left: 'Sig: Top-L', right: 'Sig: Top-R' }[settings.sigPos];
     dom.sigPosBtn.textContent = posText;
   }
   dom.explodeLegend.innerHTML = t('legend')
@@ -505,9 +505,9 @@ async function init() {
     wake();
   });
 
-  // Toggle optional promotional artist signature placement: off -> left -> right -> off
+  // Toggle optional promotional artist signature placement: off -> top -> left -> right -> off
   dom.sigPosBtn?.addEventListener('click', () => {
-    const order = ['off', 'left', 'right'];
+    const order = ['off', 'top', 'left', 'right'];
     settings.sigPos = order[(order.indexOf(settings.sigPos) + 1) % order.length];
     if (dom.artistSigOverlay) dom.artistSigOverlay.dataset.pos = settings.sigPos;
     updateLabels();
