@@ -212,42 +212,73 @@ vec3 mangaSilverFoil(vec2 p, vec2 viewDir, float lightBand) {
   return coolSilver * (halftone * 0.28 + diagHatch * lightBand * 0.32 + lightBand * 0.24);
 }
 
+// True 3D pinhole projection relative to the card surface plane (z = 0):
+// z > 0: floats IN FRONT of the card (shifts WITH CSS rotateX/Y tilt + slight perspective magnification)
+// z < 0: recessed BEHIND the card window (shifts OPPOSITE to tilt, deeper inside the frame)
+vec2 projectPlane(vec2 p, float z, vec2 viewSin, float perspStrength) {
+  float scale = 1.0 / max(0.76, 1.0 - z * perspStrength);
+  return (p - 0.5) / scale + 0.5 - viewSin * z;
+}
+
+float softCharShadow(vec2 uv, float spread) {
+  float s = texture2D(uChar, uv).a * inBounds(uv) * 0.36;
+  s += texture2D(uChar, uv + vec2( spread,  spread)).a * inBounds(uv + vec2( spread,  spread)) * 0.16;
+  s += texture2D(uChar, uv + vec2(-spread,  spread)).a * inBounds(uv + vec2(-spread,  spread)) * 0.16;
+  s += texture2D(uChar, uv + vec2( spread, -spread)).a * inBounds(uv + vec2( spread, -spread)) * 0.16;
+  s += texture2D(uChar, uv + vec2(-spread, -spread)).a * inBounds(uv + vec2(-spread, -spread)) * 0.16;
+  return s;
+}
+
 void main() {
   float overscan = mix(1.48, 2.35, uExplode);
   vec2 p = (vUv - 0.5) * overscan + 0.5;
 
   float popOut = max(uDepth, 0.0);
-  float recess = min(uDepth, 0.0);
+  float recess = max(-uDepth, 0.0);
+  float motionDamp = 1.0 - uExplode * 0.85;
 
   vec2 expBg   = vec2(-0.52, 0.0) * uExplode;
   vec2 expUi   = vec2(-0.14, 0.0) * uExplode;
   vec2 expChar = vec2( 0.24, 0.0) * uExplode;
   vec2 expStr  = vec2( 0.58, 0.0) * uExplode;
 
+  // Strictly monotonic physical Z-heights (card surface = 0.0)
+  float zBg   = (uDepth >= 0.0 ? -(0.048 + 0.022 * popOut) : -(0.055 + 0.042 * recess)) * motionDamp;
+  float zChar = (uDepth >= 0.0 ?  (0.068 * popOut)         : -(0.036 * recess))         * motionDamp;
+
+  // L0 Background (recessed behind card plane; zoomed slightly to avoid border reveal on tilt)
   vec2 bgCardP = p - expBg;
   float bgCardMask = roundedCardMask(bgCardP, 0.046);
-  vec2 bgUv = (bgCardP - 0.5) * mix(0.86, 1.0, uExplode) + 0.5 + uView * 0.065 * (1.0 - uExplode * 0.7);
+  vec2 bgBase = (bgCardP - 0.5) * mix(0.86, 1.0, uExplode) + 0.5;
+  vec2 bgUv = projectPlane(bgBase, zBg, uView, 0.22);
   vec4 bgTex = texture2D(uBg, bgUv);
   bgTex.a *= bgCardMask * inBounds(bgUv);
 
-  vec2 uiP = p - expUi - uView * (0.012 * popOut);
+  // L2 Card Frame / Typography anchored cleanly at z = 0.0 (the physical cardstock surface)
+  vec2 uiP = p - expUi;
   float uiCardMask = roundedCardMask(uiP, 0.046);
   vec4 uiTex = texture2D(uUi, uiP);
   uiTex.a *= uiCardMask * inBounds(uiP);
 
-  vec2 chShift = uView * (uDepth >= 0.0 ? 0.048 * popOut : 0.036 * recess);
-  vec2 chP = p - expChar + chShift;
+  // L1 Subject projected at true physical Z (entire body floats cohesively in front when uDepth > 0)
+  vec2 chP = projectPlane(p - expChar, zChar, uView, uDepth >= 0.0 ? 0.38 : 0.20);
   float chClip = (uDepth > 0.0 || uExplode > 0.02) ? 1.0 : bgCardMask;
   vec4 chTex = texture2D(uChar, chP);
   chTex.a *= chClip * inBounds(chP);
 
-  vec2 stP = p - expStr + chShift * (1.0 - uExplode);
+  vec2 stP = projectPlane(p - expStr, zChar * (1.0 - uExplode), uView, 0.32);
   float stSample = texture2D(uStruct, uExplode > 0.02 ? stP : chP).a * inBounds(uExplode > 0.02 ? stP : chP);
   float contourLine = stSample * (uExplode > 0.02 ? 1.0 : chTex.a);
 
-  vec2 shadowUv = p - expUi + chShift * 0.45 + vec2(uView.x * 0.022, uView.y * 0.022 - 0.016);
-  float shadowSample = texture2D(uChar, shadowUv).a * inBounds(shadowUv);
-  float castShadow = shadowSample * smoothstep(0.05, 1.2, popOut) * (1.0 - uExplode) * bgCardMask * 0.54;
+  // Realistic soft cast shadow pinned on the cardstock surface (z = 0) behind the floating hero,
+  // or on the recessed back wall in shadowbox mode — visibly separates from hero as you tilt!
+  float shadowDist = (uDepth >= 0.0 ? popOut : recess);
+  vec2 shadowUv = (uDepth >= 0.0)
+    ? (uiP + vec2(-0.016, 0.022) * (0.45 + 0.45 * popOut))
+    : (projectPlane(bgCardP, zBg * 0.85, uView, 0.20) + vec2(-0.012, 0.016) * (0.45 + 0.35 * recess));
+  float shadowSpread = 0.004 + 0.0045 * clamp(shadowDist, 0.0, 2.5);
+  float shadowSample = softCharShadow(shadowUv, shadowSpread);
+  float castShadow = shadowSample * smoothstep(0.05, 0.9, shadowDist) * (1.0 - uExplode) * bgCardMask * (uDepth >= 0.0 ? 0.62 : 0.45);
 
   float lightPhase = p.x * 0.64 + p.y * 0.38 + uView.x * 1.65 + uView.y * 0.82;
   float lightBand = pow(max(0.0, 1.0 - abs(fract(lightPhase + 0.15) - 0.5) * 2.0), 3.0);
@@ -337,6 +368,7 @@ void main() {
   } else {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
+    col *= (1.0 - castShadow);
     col = mix(col, chTex.rgb, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
     col = mix(col, uiTex.rgb, uiTex.a);
