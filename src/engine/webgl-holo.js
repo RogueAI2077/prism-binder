@@ -66,6 +66,9 @@ uniform sampler2D uUi;
 uniform sampler2D uStruct;
 uniform sampler2D uBloomNear;
 uniform sampler2D uBloomWide;
+uniform sampler2D uMidBg;       // Optional L1: mid-ground foliage / secondary depth plane
+uniform sampler2D uForeBase;    // Optional L3: foreground cliff / pedestal plane
+uniform sampler2D uFrontAccent; // Optional L5: frontmost metallic gold signature / pop-out accent
 
 uniform vec2 uView;        // Normalized view angle (-1..+1)
 uniform float uAspect;     // Card height / width (e.g. 1.4)
@@ -143,34 +146,60 @@ vec3 voronoiFacets(vec2 p, vec2 viewDir, vec2 density, float sharpness) {
   return vec3(flash, edge, hash21(bestId));
 }
 
-// 0: Vintage Cosmos Star Orbs & Swirl
-vec3 cosmosHolo(vec2 p, vec2 viewDir) {
+// 0: Rich Multi-Rule Vintage Cosmos Starlight, 4-Point Sparkles & Dual Swirls (Background-Focused)
+vec3 cosmosHolo(vec2 p, vec2 viewDir, float lightBand, vec3 spectrum) {
   vec3 acc = vec3(0.0);
-  vec2 uvA = (p + viewDir * 0.09) * vec2(7.0, 9.8);
+
+  // Subtle holographic iridescent base sheen sweeping strictly across background foil
+  acc += mix(vec3(0.35, 0.85, 1.0), spectrum, 0.55) * lightBand * 0.24;
+
+  // Tier 1: Large counter-parallax cosmic bokeh orbs
+  vec2 uvA = (p + viewDir * 0.11) * vec2(6.8, 9.5);
   vec2 idA = floor(uvA);
   vec2 fA = fract(uvA) - 0.5;
   vec2 rndA = hash22(idA);
-  float rA = length(fA - (rndA - 0.5) * 0.45);
-  float orbA = smoothstep(0.28, 0.03, rA) * step(0.45, rndA.x);
-  float gateA = pow(max(0.0, cos((rndA.y * 6.28) + viewDir.x * 4.5 + viewDir.y * 3.0)), 3.0);
-  acc += mix(vec3(0.48, 0.88, 1.0), vec3(0.84, 0.66, 1.0), rndA.y) * orbA * (0.35 + 0.95 * gateA);
+  float rA = length(fA - (rndA - 0.5) * 0.44);
+  float orbA = smoothstep(0.32, 0.03, rA) * step(0.32, rndA.x);
+  float gateA = pow(max(0.0, cos((rndA.y * 6.283) + viewDir.x * 5.0 + viewDir.y * 3.4)), 2.4);
+  vec3 colA = mix(vec3(0.45, 0.92, 1.0), mix(vec3(0.95, 0.65, 1.0), vec3(1.0, 0.88, 0.48), rndA.x), rndA.y);
+  acc += colA * orbA * (0.32 + 1.15 * gateA);
 
-  vec2 uvB = (p - viewDir * 0.07 + 0.31) * vec2(12.0, 16.5);
+  // Tier 2: Dense mid-depth diamond starlight beads
+  vec2 uvB = (p - viewDir * 0.08 + 0.31) * vec2(12.5, 17.5);
   vec2 idB = floor(uvB);
   vec2 fB = fract(uvB) - 0.5;
   vec2 rndB = hash22(idB + 17.3);
-  float rB = length(fB - (rndB - 0.5) * 0.5);
-  float orbB = smoothstep(0.20, 0.02, rB) * step(0.58, rndB.x);
-  float gateB = pow(max(0.0, sin((rndB.x * 6.28) - viewDir.x * 5.2 + viewDir.y * 3.8)), 4.0);
-  acc += mix(vec3(0.88, 0.96, 1.0), vec3(1.0, 0.88, 0.55), rndB.y) * orbB * (0.25 + 1.15 * gateB);
+  float rB = length(fB - (rndB - 0.5) * 0.48);
+  float orbB = smoothstep(0.24, 0.02, rB) * step(0.40, rndB.x);
+  float gateB = pow(max(0.0, sin((rndB.x * 6.283) - viewDir.x * 5.6 + viewDir.y * 4.1)), 3.0);
+  acc += mix(vec3(0.90, 0.98, 1.0), vec3(1.0, 0.90, 0.52), rndB.y) * orbB * (0.30 + 1.30 * gateB);
 
-  vec2 swP = (p - vec2(0.32 + viewDir.x * 0.04, 0.66 + viewDir.y * 0.03)) * vec2(1.0, uAspect);
-  float swR = length(swP);
-  float swA = atan(swP.y, swP.x);
-  float spiral = pow(max(0.0, sin(swA * 2.0 - swR * 44.0 + viewDir.x * 4.0)), 6.0);
-  float swMask = smoothstep(0.22, 0.05, swR) * smoothstep(0.015, 0.045, swR);
-  float swGate = 0.4 + 0.6 * smoothstep(-0.3, 0.7, dot(normalize(viewDir + 0.01), vec2(0.7, -0.5)));
-  acc += vec3(0.68, 0.92, 1.0) * spiral * swMask * swGate * 0.85;
+  // Tier 3: Crisp 4-point cross starburst glints pulsing along active light band
+  vec2 uvC = (p + viewDir * 0.05 + 0.13) * vec2(18.0, 25.0);
+  vec2 idC = floor(uvC);
+  vec2 fC = fract(uvC) - 0.5;
+  vec2 rndC = hash22(idC + 41.7);
+  vec2 sc = fC - (rndC - 0.5) * 0.42;
+  float crossStar = pow(max(0.0, 1.0 - abs(sc.x) * 14.0), 10.0) * pow(max(0.0, 1.0 - abs(sc.y) * 2.2), 4.0)
+                  + pow(max(0.0, 1.0 - abs(sc.y) * 14.0), 10.0) * pow(max(0.0, 1.0 - abs(sc.x) * 2.2), 4.0);
+  float gateC = pow(max(0.0, cos(rndC.x * 6.283 + viewDir.x * 7.2 - viewDir.y * 5.2)), 3.2);
+  acc += mix(vec3(1.0), spectrum, 0.35) * crossStar * step(0.62, rndC.y) * (0.25 + 1.45 * gateC) * (0.45 + 0.85 * lightBand);
+
+  // Tier 4: Dual iconic vintage holographic galaxy swirls
+  vec2 swP1 = (p - vec2(0.30 + viewDir.x * 0.045, 0.68 + viewDir.y * 0.035)) * vec2(1.0, uAspect);
+  float swR1 = length(swP1);
+  float spiral1 = pow(max(0.0, sin(atan(swP1.y, swP1.x) * 2.0 - swR1 * 42.0 + viewDir.x * 4.5)), 5.0);
+  float swMask1 = smoothstep(0.24, 0.05, swR1) * smoothstep(0.015, 0.045, swR1);
+  float swGate1 = 0.42 + 0.58 * smoothstep(-0.35, 0.75, dot(normalize(viewDir + 0.01), vec2(0.7, -0.5)));
+  acc += vec3(0.66, 0.94, 1.0) * spiral1 * swMask1 * swGate1 * 0.95;
+
+  vec2 swP2 = (p - vec2(0.74 - viewDir.x * 0.04, 0.32 - viewDir.y * 0.03)) * vec2(1.0, uAspect);
+  float swR2 = length(swP2);
+  float spiral2 = pow(max(0.0, sin(atan(swP2.y, swP2.x) * 2.0 + swR2 * 40.0 - viewDir.x * 4.2)), 5.0);
+  float swMask2 = smoothstep(0.20, 0.045, swR2) * smoothstep(0.012, 0.04, swR2);
+  float swGate2 = 0.40 + 0.60 * smoothstep(-0.35, 0.75, dot(normalize(viewDir + 0.01), vec2(-0.65, 0.55)));
+  acc += vec3(1.0, 0.86, 0.58) * spiral2 * swMask2 * swGate2 * 0.85;
+
   return acc;
 }
 
@@ -237,19 +266,25 @@ void main() {
   float recess = max(-uDepth, 0.0);
   float motionDamp = 1.0 - uExplode * 0.85;
 
-  vec2 expBg   = vec2(-0.52, 0.0) * uExplode;
-  vec2 expUi   = vec2(-0.14, 0.0) * uExplode;
-  vec2 expChar = vec2( 0.24, 0.0) * uExplode;
-  vec2 expStr  = vec2( 0.58, 0.0) * uExplode;
+  vec2 expBg     = vec2(-0.56, 0.0) * uExplode;
+  vec2 expMidBg  = vec2(-0.34, 0.0) * uExplode;
+  vec2 expUi     = vec2(-0.14, 0.0) * uExplode;
+  vec2 expFore   = vec2( 0.06, 0.0) * uExplode;
+  vec2 expChar   = vec2( 0.26, 0.0) * uExplode;
+  vec2 expAccent = vec2( 0.44, 0.0) * uExplode;
+  vec2 expStr    = vec2( 0.60, 0.0) * uExplode;
 
-  // Strictly monotonic physical Z-heights (card surface = 0.0)
-  // Pop-Out (uDepth >= 0): Deep BG (-z) < Card UI (0) < Floating Subject (+z)
-  // Full-Art Glass Box (uDepth < 0): Deep BG (-z) < Mid Subject (-z/3) < Front Glass UI (+tiny z)
-  float zBg   = (uDepth >= 0.0 ? -(0.048 + 0.022 * popOut) : -(0.055 + 0.052 * recess)) * motionDamp;
-  float zChar = (uDepth >= 0.0 ?  (0.068 * popOut)         : -(0.018 + 0.022 * recess)) * motionDamp;
-  float zUi   = (uDepth >= 0.0 ?   0.0                     :  (0.014 * min(recess, 1.8))) * motionDamp;
+  // Strictly monotonic physical Z-heights (card surface = 0.0) supporting up to 6 true depth planes!
+  // Pop-Out (uDepth >= 0): L0 Deep BG < L1 Mid BG < L2 Card UI (0) < L3 Fore Base < L4 Hero < L5 Front Accent
+  // Full-Art Glass Box (uDepth < 0): L0 Deep BG < L1 Mid BG < L3 Fore Base < L4 Hero < L2 Front Glass UI < L5 Front Accent
+  float zBg     = (uDepth >= 0.0 ? -(0.062 + 0.026 * popOut) : -(0.065 + 0.052 * recess)) * motionDamp;
+  float zMidBg  = (uDepth >= 0.0 ? -(0.028 + 0.012 * popOut) : -(0.036 + 0.030 * recess)) * motionDamp;
+  float zUi     = (uDepth >= 0.0 ?   0.0                      :  (0.014 * min(recess, 1.8))) * motionDamp;
+  float zFore   = (uDepth >= 0.0 ?  (0.032 * popOut)          : -(0.026 + 0.022 * recess)) * motionDamp;
+  float zChar   = (uDepth >= 0.0 ?  (0.068 * popOut)          : -(0.014 + 0.018 * recess)) * motionDamp;
+  float zAccent = (uDepth >= 0.0 ?  (0.102 * popOut)          :  (0.028 * min(recess, 1.8))) * motionDamp;
 
-  // L0 Background (recessed behind card plane; zoomed slightly to avoid border reveal on tilt)
+  // L0 Deep Background (recessed behind card plane; zoomed slightly to avoid border reveal on tilt)
   vec2 bgCardP = p - expBg;
   float bgCardMask = roundedCardMask(bgCardP, 0.046);
   vec2 bgBase = (bgCardP - 0.5) * mix(0.84, 1.0, uExplode) + 0.5;
@@ -257,17 +292,36 @@ void main() {
   vec4 bgTex = texture2D(uBg, bgUv);
   bgTex.a *= bgCardMask * inBounds(bgUv);
 
+  // L1 Optional Mid-Ground Foliage / Secondary Depth Plane
+  vec2 midCardP = p - expMidBg;
+  float midCardMask = roundedCardMask(midCardP, 0.046);
+  vec2 midBase = (midCardP - 0.5) * mix(0.92, 1.0, uExplode) + 0.5;
+  vec2 midUv = projectPlane(midBase, zMidBg, uView, 0.20);
+  vec4 midTex = texture2D(uMidBg, midUv);
+  midTex.a *= midCardMask * inBounds(midUv);
+
   // L2 Card Frame / Typography
   vec2 uiP = projectPlane(p - expUi, zUi, uView, 0.14);
   float uiCardMask = roundedCardMask(uiP, 0.046);
   vec4 uiTex = texture2D(uUi, uiP);
   uiTex.a *= uiCardMask * inBounds(uiP);
 
-  // L1 Subject projected at true physical Z (entire body floats cohesively)
+  // L3 Optional Foreground Pedestal / Rocky Cliff Base
+  vec2 foreP = projectPlane(p - expFore, zFore, uView, 0.28);
+  float foreClip = (uDepth > 0.0 || uExplode > 0.02) ? roundedCardMask(foreP, 0.046) : bgCardMask;
+  vec4 foreTex = texture2D(uForeBase, foreP);
+  foreTex.a *= foreClip * inBounds(foreP);
+
+  // L4 Main Subject projected at true physical Z (entire body floats cohesively)
   vec2 chP = projectPlane(p - expChar, zChar, uView, uDepth >= 0.0 ? 0.38 : 0.22);
   float chClip = (uDepth > 0.0 || uExplode > 0.02) ? 1.0 : bgCardMask;
   vec4 chTex = texture2D(uChar, chP);
   chTex.a *= chClip * inBounds(chP);
+
+  // L5 Optional Frontmost Metallic Accent / Artist Gold Signature
+  vec2 accP = projectPlane(p - expAccent, zAccent, uView, 0.42);
+  vec4 accTex = texture2D(uFrontAccent, accP);
+  accTex.a *= inBounds(accP);
 
   vec2 stP = projectPlane(p - expStr, zChar * (1.0 - uExplode), uView, 0.32);
   float stSample = texture2D(uStruct, uExplode > 0.02 ? stP : chP).a * inBounds(uExplode > 0.02 ? stP : chP);
@@ -292,9 +346,9 @@ void main() {
   float fin = floor(uFinish + 0.5);
 
   if (fin < 0.5) {
-    // 0: Cosmos Swirl
-    bgCol += cosmosHolo(bgCardP, uView) * 0.58 * uFoil;
-    bgCol += vec3(0.75, 0.92, 1.0) * microGlitter * lightBand * 0.42 * uFoil;
+    // 0: Enhanced Cosmos Swirl (rich background-focused starlight, 4-point glints & dual swirls!)
+    bgCol += cosmosHolo(bgCardP, uView, lightBand, spectrum) * 0.92 * uFoil;
+    bgCol += mix(vec3(0.78, 0.95, 1.0), vec3(1.0, 0.92, 0.65), lightBand) * microGlitter * (0.45 + 0.95 * lightBand) * 0.72 * uFoil;
   } else if (fin < 1.5) {
     // 1: SAR Etched Relief
     float grooves = sarEtchedGrooves(bgCardP, uView);
@@ -359,22 +413,54 @@ void main() {
   else if (fin > 3.5 && fin < 4.5) chCol += vec3(1.0, 0.88, 0.45) * lightBand * 0.16 * uFoil;
   else if (fin > 4.5 && fin < 6.5) chCol += vec3(1.0, 0.90, 0.58) * lightBand * 0.12 * uFoil;
 
+  vec3 midCol = midTex.rgb;
+  if (fin < 0.5) {
+    // Gentle secondary starlight shimmer peeking across mid-ground foliage
+    midCol += cosmosHolo(midCardP + vec2(0.08, -0.05), uView * 0.85, lightBand, spectrum) * 0.28 * uFoil;
+  } else if (fin < 1.5) {
+    midCol += mix(vec3(0.76, 0.90, 1.0), vec3(1.0, 0.94, 0.80), lightBand) * sarEtchedGrooves(midCardP, uView) * 0.18 * uFoil;
+  }
+
+  vec3 foreCol = foreTex.rgb;
+  // Subtle metallic gold specular sweep specifically on golden artist ink strokes in foreground layer
+  float goldInk = smoothstep(0.16, 0.36, min(foreTex.r, foreTex.g * 1.04) - foreTex.b * 1.25) * step(0.45, foreTex.r);
+  float goldInkSweep = pow(max(0.0, 1.0 - abs(fract(foreP.x * 1.1 - foreP.y * 0.7 + uView.x * 1.9 + uView.y * 0.9) - 0.5) * 2.0), 3.0);
+  foreCol += mix(vec3(1.0, 0.85, 0.30), vec3(1.0, 0.98, 0.82), goldInkSweep) * goldInk * (0.20 + 0.85 * goldInkSweep) * uFoil;
+  if (fin < 0.5) foreCol += vec3(0.95, 0.92, 0.80) * lightBand * 0.05 * uFoil;
+
+  // Metallic gold specular sheen for front artist signature / gold accent layer (L5)
+  vec3 accCol = accTex.rgb;
+  float goldSweep = pow(max(0.0, 1.0 - abs(fract(accP.x * 1.15 - accP.y * 0.75 + uView.x * 1.9 + uView.y * 0.9) - 0.5) * 2.0), 3.2);
+  accCol += mix(vec3(1.0, 0.84, 0.28), vec3(1.0, 0.98, 0.84), goldSweep) * (0.28 + 0.95 * goldSweep) * uFoil;
+
   if (uDepth >= 0.0) {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
+    col = mix(col, midCol, midTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * midTex.a, 0.0, 1.0);
     col = mix(col, uiCol, uiTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
+    col = mix(col, foreCol, foreTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * foreTex.a, 0.0, 1.0);
     col *= (1.0 - castShadow);
     col = mix(col, chCol, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
+    col = mix(col, accCol, accTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * accTex.a, 0.0, 1.0);
   } else {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
+    col = mix(col, midCol, midTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * midTex.a, 0.0, 1.0);
+    col = mix(col, foreCol, foreTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * foreTex.a, 0.0, 1.0);
     col *= (1.0 - castShadow);
     col = mix(col, chCol, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
     col = mix(col, uiCol, uiTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
+    col = mix(col, accCol, accTex.a);
+    alpha = clamp(alpha + (1.0 - alpha) * accTex.a, 0.0, 1.0);
   }
 
   if (uExplode > 0.02) {
@@ -530,17 +616,22 @@ export async function createHoloRenderer(canvas) {
   };
 
   bindQuad(sceneProg);
-  ['uBg', 'uChar', 'uUi', 'uStruct', 'uBloomNear', 'uBloomWide'].forEach((name, idx) => {
+  ['uBg', 'uChar', 'uUi', 'uStruct', 'uBloomNear', 'uBloomWide', 'uMidBg', 'uForeBase', 'uFrontAccent'].forEach((name, idx) => {
     gl.uniform1i(gl.getUniformLocation(sceneProg, name), idx);
   });
   gl.uniform1f(u.aspect, 1.4);
   gl.uniform1f(u.px, 1.0 / cw);
+
+  // 1x1 transparent fallback texture for cards that don't specify optional L1/L3/L5 extra depth layers
+  const emptyTex = createTex(gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
 
   bindQuad(blurProg);
   gl.uniform1i(gl.getUniformLocation(blurProg, 'uSource'), 0);
   const uStep = gl.getUniformLocation(blurProg, 'uTexelStep');
 
   let layerTex = [null, null, null, null];
+  let extraTex = [null, null, null]; // [midBg, foreBase, frontAccent]
 
   const loadImage = (src) =>
     new Promise((resolve, reject) => {
@@ -593,11 +684,24 @@ export async function createHoloRenderer(canvas) {
     return t;
   }
 
-  async function setLayers({ bg, character, ui, structure }) {
-    const [bgImg, chImg, uiImg] = await Promise.all([loadImage(bg), loadImage(character), loadImage(ui)]);
+  async function setLayers({ bg, character, ui, structure, midBg, foreBase, frontAccent }) {
+    const [bgImg, chImg, uiImg, midImg, foreImg, accImg] = await Promise.all([
+      loadImage(bg),
+      loadImage(character),
+      loadImage(ui),
+      midBg ? loadImage(midBg) : Promise.resolve(null),
+      foreBase ? loadImage(foreBase) : Promise.resolve(null),
+      frontAccent ? loadImage(frontAccent) : Promise.resolve(null),
+    ]);
     const stSrc = structure ? await loadImage(structure) : deriveStructureCanvas(chImg);
     layerTex.forEach((t) => { if (t) gl.deleteTexture(t); });
+    extraTex.forEach((t) => { if (t) gl.deleteTexture(t); });
     layerTex = [uploadTex(bgImg), uploadTex(chImg), uploadTex(uiImg), uploadTex(stSrc)];
+    extraTex = [
+      midImg ? uploadTex(midImg) : null,
+      foreImg ? uploadTex(foreImg) : null,
+      accImg ? uploadTex(accImg) : null,
+    ];
     const aspect = (bgImg.naturalHeight || 1036) / (bgImg.naturalWidth || 740);
     bindQuad(sceneProg);
     gl.uniform1f(u.aspect, aspect);
@@ -626,6 +730,9 @@ export async function createHoloRenderer(canvas) {
     layerTex.forEach((t, i) => bindUnit(t, i));
     bindUnit(fboNear.tex, 4);
     bindUnit(fboWide.tex, 5);
+    bindUnit(extraTex[0] || emptyTex, 6);
+    bindUnit(extraTex[1] || emptyTex, 7);
+    bindUnit(extraTex[2] || emptyTex, 8);
     gl.uniform2f(u.view, vx, vy);
     gl.uniform1f(u.depth, depth);
     gl.uniform1f(u.glow, glow);
@@ -647,6 +754,9 @@ export async function createHoloRenderer(canvas) {
     layerTex.forEach((t, i) => bindUnit(t, i));
     bindUnit(fboNear.tex, 4);
     bindUnit(fboWide.tex, 5);
+    bindUnit(extraTex[0] || emptyTex, 6);
+    bindUnit(extraTex[1] || emptyTex, 7);
+    bindUnit(extraTex[2] || emptyTex, 8);
     gl.uniform1f(u.glowPass, 0.0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cw, ch);
@@ -657,6 +767,8 @@ export async function createHoloRenderer(canvas) {
 
   function dispose() {
     layerTex.forEach((t) => { if (t) gl.deleteTexture(t); });
+    extraTex.forEach((t) => { if (t) gl.deleteTexture(t); });
+    gl.deleteTexture(emptyTex);
     [fboEmit, fboTmpA, fboNear, fboTmpB, fboWide].forEach((f) => {
       gl.deleteFramebuffer(f.fbo);
       gl.deleteTexture(f.tex);

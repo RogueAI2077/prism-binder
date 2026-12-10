@@ -1,5 +1,5 @@
 import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.4';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.5';
 import { createMotionController } from '../engine/binder-motion.js?v=1.4';
 import { recordShowcaseReel } from '../engine/recorder.js?v=1.4';
 import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
@@ -20,6 +20,7 @@ const I18N = {
     slabNone: '评级壳：裸卡',
     slabRed: '评级壳：红白标',
     slabGold: '评级壳：黑金标',
+    slabCustom: '评级壳：原装实拍盒',
     flipBtn: '翻看卡背',
     resetBtn: '回正视角',
     recordBtn: '录制 60fps 竖屏样片',
@@ -61,6 +62,7 @@ const I18N = {
     slabNone: 'Slab: Raw Card',
     slabRed: 'Slab: Classic Red',
     slabGold: 'Slab: Black-Gold',
+    slabCustom: 'Slab: Authentic Case',
     flipBtn: 'Flip Card',
     resetBtn: 'Recenter',
     recordBtn: 'Record 60fps Vertical Reel',
@@ -115,6 +117,7 @@ const dom = {
   importBtn: document.getElementById('importBtn'),
   stage: document.getElementById('stageCard'),
   cardRig: document.getElementById('cardRig'),
+  customSlabImg: document.getElementById('customSlabImg'),
   canvas: document.getElementById('holoCanvas'),
   backImg: document.getElementById('backImg'),
   stageHint: document.getElementById('stageHint'),
@@ -173,11 +176,14 @@ function getFinishIndex(id) {
 }
 
 function applySlabClasses() {
-  dom.cardRig.classList.toggle('has-slab', settings.slabMode !== 'none');
-  dom.cardRig.classList.toggle('slab-black-gold', settings.slabMode === 'black-gold');
+  const isCustom = settings.slabMode === 'custom' && Boolean(activeCard?.slabImage);
+  dom.cardRig.classList.toggle('has-custom-slab', isCustom);
+  dom.cardRig.classList.toggle('has-slab', !isCustom && settings.slabMode !== 'none');
+  dom.cardRig.classList.toggle('slab-black-gold', !isCustom && settings.slabMode === 'black-gold');
 }
 
 function slabButtonLabel() {
+  if (settings.slabMode === 'custom' && activeCard?.slabImage) return t('slabCustom');
   if (settings.slabMode === 'red') return t('slabRed');
   if (settings.slabMode === 'black-gold') return t('slabGold');
   return t('slabNone');
@@ -286,6 +292,16 @@ async function selectCard(card) {
   dom.slabGrade.textContent = g.grade || 'PRISM 10';
   dom.slabCert.textContent = g.cert || 'PB-CUSTOM';
   dom.backImg.src = card.back || CARD_BACK_DEFAULT;
+  if (card.slabImage && dom.customSlabImg) {
+    dom.customSlabImg.src = card.slabImage;
+    const sg = card.slabGeom || { left: '-15.76%', top: '-45.03%', width: '129.41%', height: '154.22%' };
+    dom.customSlabImg.style.left = sg.left;
+    dom.customSlabImg.style.top = sg.top;
+    dom.customSlabImg.style.width = sg.width;
+    dom.customSlabImg.style.height = sg.height;
+  } else if (dom.customSlabImg) {
+    dom.customSlabImg.removeAttribute('src');
+  }
 
   updateLabels();
   await renderer.setLayers(card.layers);
@@ -457,10 +473,11 @@ async function init() {
     wake();
   });
 
-  // Cycle: none -> red -> black-gold -> none
+  // Cycle slab modes (custom real slab cards toggle cleanly: custom <-> none)
   dom.slabBtn.addEventListener('click', () => {
-    const idx = SLAB_MODES.indexOf(settings.slabMode);
-    settings.slabMode = SLAB_MODES[(idx + 1) % SLAB_MODES.length];
+    const modes = activeCard?.slabImage ? ['custom', 'none'] : SLAB_MODES;
+    const idx = modes.indexOf(settings.slabMode);
+    settings.slabMode = modes[(idx + 1) % modes.length];
     applySlabClasses();
     updateLabels();
   });

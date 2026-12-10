@@ -255,6 +255,35 @@ html, body {
   margin-top: 46px;
 }
 
+.card-rig.has-custom-slab {
+  width: min(232px, 54vw);
+  margin-top: 78px;
+}
+
+.custom-slab-img {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  z-index: 6;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 14px;
+  filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.72));
+  transition: opacity 0.22s ease;
+}
+
+.card-rig.has-custom-slab .custom-slab-img {
+  display: block;
+}
+
+.card-rig.has-custom-slab .slab-housing {
+  display: none !important;
+}
+
+.card-rig.is-exploded .custom-slab-img {
+  opacity: 0;
+}
+
 .card-rig:focus-visible {
   box-shadow: 0 0 0 3px var(--accent);
   border-radius: 16px;
