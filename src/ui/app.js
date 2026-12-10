@@ -1,7 +1,7 @@
 import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.2';
-import { createMotionController } from '../engine/binder-motion.js';
-import { recordShowcaseReel } from '../engine/recorder.js?v=1.3';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.4';
+import { createMotionController } from '../engine/binder-motion.js?v=1.4';
+import { recordShowcaseReel } from '../engine/recorder.js?v=1.4';
 import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
 
 const I18N = {
@@ -309,6 +309,9 @@ let lastExp = -1;
 
 function paint(rx, ry, frontVisible) {
   dom.cardRig.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  // Dynamic specular reflection sweep across the real card back when flipped
+  const backSheen = 50 + Math.sin(((ry - 180) * Math.PI) / 180) * 65;
+  dom.cardRig.style.setProperty('--back-sheen', `${backSheen.toFixed(1)}%`);
   dom.cardRig.classList.toggle('is-exploded', settings.explodeCurrent > 0.03);
   dom.explodeLegend.dataset.visible = settings.explodeCurrent > 0.25 ? 'true' : 'false';
 

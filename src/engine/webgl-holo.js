@@ -504,7 +504,9 @@ export async function createHoloRenderer(canvas) {
     return { tex, fbo, w, h };
   };
 
-  const cw = window.innerWidth < 640 ? 960 : 1280;
+  // High-DPI WebGL backing buffer so 1.48x overscan cards stay 2K razor-sharp on desktop & 9:16 video
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(Math.min(1840, Math.max(1480, window.innerWidth * dpr * 1.45)));
   const ch = Math.round(cw * 1.4);
   canvas.width = cw;
   canvas.height = ch;

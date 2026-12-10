@@ -175,7 +175,7 @@ export function createMotionController({ cardEl, stageEl, onChange, onFlip }) {
       state.ty = state.baseY + Math.sin(state.phase) * 18;
     }
 
-    const ease = prefersReduced ? 0.35 : 0.12;
+    const ease = prefersReduced ? 0.35 : 0.16;
     state.x += (state.tx - state.x) * ease;
     state.y += (state.ty - state.y) * ease;
 
@@ -216,9 +216,9 @@ export function createMotionController({ cardEl, stageEl, onChange, onFlip }) {
       const r = stageEl.getBoundingClientRect();
       const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
       const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      // Camera-look physics: cursor right lifts right edge toward viewer (-ry), cursor top lifts top edge (-rx)
-      state.tx = ny * 16;
-      state.ty = state.baseY - nx * 22;
+      // Camera-look physics: brisk, responsive wide collector tilt following cursor
+      state.tx = ny * 26;
+      state.ty = state.baseY - nx * 32;
     }
   };
 
