@@ -285,6 +285,7 @@ async function selectCard(card) {
   dom.slabTopRight.textContent = g.topRight || '#001';
   dom.slabGrade.textContent = g.grade || 'PRISM 10';
   dom.slabCert.textContent = g.cert || 'PB-CUSTOM';
+  dom.backImg.src = card.back || CARD_BACK_DEFAULT;
 
   updateLabels();
   await renderer.setLayers(card.layers);

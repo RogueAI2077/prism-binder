@@ -243,25 +243,28 @@ void main() {
   vec2 expStr  = vec2( 0.58, 0.0) * uExplode;
 
   // Strictly monotonic physical Z-heights (card surface = 0.0)
-  float zBg   = (uDepth >= 0.0 ? -(0.048 + 0.022 * popOut) : -(0.055 + 0.042 * recess)) * motionDamp;
-  float zChar = (uDepth >= 0.0 ?  (0.068 * popOut)         : -(0.036 * recess))         * motionDamp;
+  // Pop-Out (uDepth >= 0): Deep BG (-z) < Card UI (0) < Floating Subject (+z)
+  // Full-Art Glass Box (uDepth < 0): Deep BG (-z) < Mid Subject (-z/3) < Front Glass UI (+tiny z)
+  float zBg   = (uDepth >= 0.0 ? -(0.048 + 0.022 * popOut) : -(0.055 + 0.052 * recess)) * motionDamp;
+  float zChar = (uDepth >= 0.0 ?  (0.068 * popOut)         : -(0.018 + 0.022 * recess)) * motionDamp;
+  float zUi   = (uDepth >= 0.0 ?   0.0                     :  (0.014 * min(recess, 1.8))) * motionDamp;
 
   // L0 Background (recessed behind card plane; zoomed slightly to avoid border reveal on tilt)
   vec2 bgCardP = p - expBg;
   float bgCardMask = roundedCardMask(bgCardP, 0.046);
-  vec2 bgBase = (bgCardP - 0.5) * mix(0.86, 1.0, uExplode) + 0.5;
+  vec2 bgBase = (bgCardP - 0.5) * mix(0.84, 1.0, uExplode) + 0.5;
   vec2 bgUv = projectPlane(bgBase, zBg, uView, 0.22);
   vec4 bgTex = texture2D(uBg, bgUv);
   bgTex.a *= bgCardMask * inBounds(bgUv);
 
-  // L2 Card Frame / Typography anchored cleanly at z = 0.0 (the physical cardstock surface)
-  vec2 uiP = p - expUi;
+  // L2 Card Frame / Typography
+  vec2 uiP = projectPlane(p - expUi, zUi, uView, 0.14);
   float uiCardMask = roundedCardMask(uiP, 0.046);
   vec4 uiTex = texture2D(uUi, uiP);
   uiTex.a *= uiCardMask * inBounds(uiP);
 
-  // L1 Subject projected at true physical Z (entire body floats cohesively in front when uDepth > 0)
-  vec2 chP = projectPlane(p - expChar, zChar, uView, uDepth >= 0.0 ? 0.38 : 0.20);
+  // L1 Subject projected at true physical Z (entire body floats cohesively)
+  vec2 chP = projectPlane(p - expChar, zChar, uView, uDepth >= 0.0 ? 0.38 : 0.22);
   float chClip = (uDepth > 0.0 || uExplode > 0.02) ? 1.0 : bgCardMask;
   vec4 chTex = texture2D(uChar, chP);
   chTex.a *= chClip * inBounds(chP);
@@ -338,40 +341,39 @@ void main() {
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
+  vec3 uiCol = uiTex.rgb;
+  if (fin > 0.5 && fin < 1.5) {
+    uiCol += mix(vec3(0.84, 0.94, 1.0), vec3(1.0, 0.94, 0.78), lightBand) * sarEtchedGrooves(uiP, uView) * 0.24 * uFoil;
+  } else if (fin > 2.5 && fin < 3.5) {
+    vec3 iceUi = voronoiFacets(uiP, uView, vec2(12.5, 17.5), 6.2);
+    uiCol += vec3(0.92, 0.97, 1.0) * (iceUi.x * 0.42 + iceUi.y * 0.14) * uFoil;
+  } else if (fin > 3.5 && fin < 4.5) {
+    uiCol += superfractorGold(uiP, uView) * 0.34 * uFoil;
+  } else if (fin > 5.5 && fin < 6.5) {
+    uiCol += mix(vec3(0.92, 0.68, 0.20), vec3(1.0, 0.96, 0.78), lightBand) * lightBand * 0.36 * uFoil;
+  }
+
+  vec3 chCol = chTex.rgb;
+  if (fin > 0.5 && fin < 1.5) chCol += vec3(0.95, 0.98, 1.0) * sarEtchedGrooves(chP, uView) * 0.10 * uFoil;
+  else if (fin > 2.5 && fin < 3.5) chCol += vec3(0.88, 0.96, 1.0) * lightBand * 0.08 * uFoil;
+  else if (fin > 3.5 && fin < 4.5) chCol += vec3(1.0, 0.88, 0.45) * lightBand * 0.16 * uFoil;
+  else if (fin > 4.5 && fin < 6.5) chCol += vec3(1.0, 0.90, 0.58) * lightBand * 0.12 * uFoil;
+
   if (uDepth >= 0.0) {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
-
-    vec3 uiCol = uiTex.rgb;
-    if (fin > 0.5 && fin < 1.5) {
-      uiCol += mix(vec3(0.84, 0.94, 1.0), vec3(1.0, 0.94, 0.78), lightBand) * sarEtchedGrooves(uiP, uView) * 0.24 * uFoil;
-    } else if (fin > 2.5 && fin < 3.5) {
-      vec3 iceUi = voronoiFacets(uiP, uView, vec2(12.5, 17.5), 6.2);
-      uiCol += vec3(0.92, 0.97, 1.0) * (iceUi.x * 0.42 + iceUi.y * 0.14) * uFoil;
-    } else if (fin > 3.5 && fin < 4.5) {
-      uiCol += superfractorGold(uiP, uView) * 0.34 * uFoil;
-    } else if (fin > 5.5 && fin < 6.5) {
-      uiCol += mix(vec3(0.92, 0.68, 0.20), vec3(1.0, 0.96, 0.78), lightBand) * lightBand * 0.36 * uFoil;
-    }
     col = mix(col, uiCol, uiTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
-
     col *= (1.0 - castShadow);
-
-    vec3 chCol = chTex.rgb;
-    if (fin > 0.5 && fin < 1.5) chCol += vec3(0.95, 0.98, 1.0) * sarEtchedGrooves(chP, uView) * 0.10 * uFoil;
-    else if (fin > 2.5 && fin < 3.5) chCol += vec3(0.88, 0.96, 1.0) * lightBand * 0.08 * uFoil;
-    else if (fin > 3.5 && fin < 4.5) chCol += vec3(1.0, 0.88, 0.45) * lightBand * 0.16 * uFoil;
-    else if (fin > 4.5 && fin < 6.5) chCol += vec3(1.0, 0.90, 0.58) * lightBand * 0.12 * uFoil;
     col = mix(col, chCol, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
   } else {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
     col *= (1.0 - castShadow);
-    col = mix(col, chTex.rgb, chTex.a);
+    col = mix(col, chCol, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
-    col = mix(col, uiTex.rgb, uiTex.a);
+    col = mix(col, uiCol, uiTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
   }
 
