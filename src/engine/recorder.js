@@ -11,8 +11,8 @@ export async function recordShowcaseReel({
   getSettings,
   setExplode,
   onProgress,
-  filename = 'prism-binder-showcase.webm',
-  durationMs = 6000,
+  filename = 'prism-binder-showcase.mp4',
+  durationMs = 7000,
 }) {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
     throw new Error('MediaRecorder or captureStream is unavailable in this browser.');
@@ -24,16 +24,24 @@ export async function recordShowcaseReel({
   recCanvas.height = 1920;
   const ctx = recCanvas.getContext('2d');
 
+  // Prefer native MP4 (H.264) for QuickTime / iPhone / Douyin / WeChat compatibility; fallback to WebM
   const mimeCandidates = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4;codecs=avc1.640028',
+    'video/mp4;codecs=h264',
+    'video/mp4',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
   ];
   const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  const isMp4 = mimeType.startsWith('video/mp4');
+  const finalFilename = filename.replace(/\.(webm|mp4)$/i, '') + (isMp4 ? '.mp4' : '.webm');
+
   const stream = recCanvas.captureStream(60);
   const recorder = new MediaRecorder(stream, {
     ...(mimeType ? { mimeType } : {}),
-    videoBitsPerSecond: 8_000_000,
+    videoBitsPerSecond: 10_000_000,
   });
 
   const chunks = [];
@@ -44,38 +52,22 @@ export async function recordShowcaseReel({
   const prevAuto = motion.state.autoPlay;
   const prevSettings = getSettings();
   const startTime = performance.now();
+  let curRx = 0;
+  let curRy = 0;
 
-  // Choreographed 6s reel:
-  // 0.0 - 2.6s: Smooth hero figure-8 tilt showing foil & pop-out depth
-  // 2.6 - 4.6s: Smooth 3D layer explode & slow panoramic turn
-  // 4.6 - 6.0s: Snap smoothly back to complete card + final shimmer sweep
+  // Choreographed 7s multi-angle collector showcase (NO layer explode — pure smooth angle sweeps!)
   motion.setChoreography(() => {
     const t = Math.min(1, (performance.now() - startTime) / durationMs);
-    let rx = 0;
-    let ry = 0;
-    let exp = 0;
-
-    if (t < 0.44) {
-      const k = t / 0.44;
-      ry = Math.sin(k * Math.PI * 2) * 24;
-      rx = Math.sin(k * Math.PI * 4) * 10;
-      exp = 0;
-    } else if (t < 0.78) {
-      const k = (t - 0.44) / 0.34;
-      exp = Math.sin(k * Math.PI);
-      exp = Math.min(1, exp * 1.45);
-      ry = -22 * exp + Math.sin(k * Math.PI) * 8;
-      rx = 8 * exp;
-    } else {
-      const k = (t - 0.78) / 0.22;
-      const easeOut = 1 - Math.pow(1 - k, 3);
-      ry = (1 - easeOut) * 18 * Math.cos(k * Math.PI);
-      rx = (1 - easeOut) * -8;
-      exp = 0;
-    }
-    setExplode(exp);
+    const tau = t * Math.PI * 2;
+    // Silky multi-angle Lissajous hand tilt: sweeps left, right, up, down & diagonals seamlessly
+    const envelope = Math.sin(Math.min(1, t * 5) * Math.PI * 0.5) * Math.sin(Math.min(1, (1 - t) * 5) * Math.PI * 0.5);
+    const ry = (Math.sin(tau) * 23 + Math.sin(tau * 2) * 5) * (0.25 + 0.75 * envelope);
+    const rx = (Math.cos(tau * 2) * 11 + Math.sin(tau) * 4) * (0.25 + 0.75 * envelope);
+    curRx = rx;
+    curRy = ry;
+    setExplode(0);
     onProgress?.(t);
-    return { rx, ry, explode: exp };
+    return { rx, ry, explode: 0 };
   });
 
   let drawRaf = null;
@@ -88,18 +80,24 @@ export async function recordShowcaseReel({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1080, 1920);
 
-    // Draw WebGL card centered generously in 9:16 safe zone
+    // Draw WebGL card centered generously in 9:16 safe zone with foreshortening matching rx/ry tilt
     const drawW = 1040;
     const drawH = Math.round(drawW * (sourceCanvas.height / sourceCanvas.width));
-    const dx = Math.round((1080 - drawW) / 2);
-    const dy = Math.round((1920 - drawH) / 2);
-    ctx.drawImage(sourceCanvas, dx, dy, drawW, drawH);
+    const cosY = Math.cos((curRy * Math.PI) / 180);
+    const cosX = Math.cos((curRx * Math.PI) / 180);
+    const skewY = Math.sin((curRy * Math.PI) / 180) * Math.sin((curRx * Math.PI) / 180) * 0.25;
+
+    ctx.save();
+    ctx.translate(540, 950);
+    ctx.transform(cosY, skewY, -skewY * 0.5, cosX, 0, 0);
+    ctx.drawImage(sourceCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
 
     // Subtle collector watermark footer
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
-    ctx.font = '600 26px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+    ctx.font = '600 24px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PRISM BINDER · WebGL HDR 2.5D', 540, 1810);
+    ctx.fillText('PRISM BINDER · WebGL HDR 2.5D', 540, 1825);
 
     if (performance.now() - startTime < durationMs) {
       drawRaf = requestAnimationFrame(compositeFrame);
@@ -119,16 +117,16 @@ export async function recordShowcaseReel({
       motion.setChoreography(null);
       motion.setAutoPlay(prevAuto);
       setExplode(prevSettings.explode ? 1 : 0);
-      const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+      const blob = new Blob(chunks, { type: mimeType || 'video/mp4' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename;
+      a.download = finalFilename;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      resolve(blob);
+      resolve({ blob, filename: finalFilename, isMp4 });
     };
 
     recorder.start(100);

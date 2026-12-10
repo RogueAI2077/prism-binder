@@ -1,7 +1,7 @@
 import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.2';
 import { createMotionController } from '../engine/binder-motion.js';
-import { recordShowcaseReel } from '../engine/recorder.js';
+import { recordShowcaseReel } from '../engine/recorder.js?v=1.3';
 import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
 
 const I18N = {
@@ -363,7 +363,7 @@ async function resolveAvailableCards() {
   const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
   if (isLocal) {
     try {
-      const res = await fetch('./assets/local-cards.json');
+      const res = await fetch(`./assets/local-cards.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) localJsonCards = data;
@@ -527,7 +527,7 @@ async function init() {
     updateLabels();
     wake();
     try {
-      await recordShowcaseReel({
+      const res = await recordShowcaseReel({
         sourceCanvas: dom.canvas,
         motion,
         getSettings: () => ({ explode: settings.explodeTarget > 0.5 }),
@@ -538,10 +538,12 @@ async function init() {
         onProgress: (p) => {
           dom.statusToast.textContent = `${t('recording')} ${Math.round(p * 100)}%`;
         },
-        filename: `${activeCard.id}-${settings.finishId}-60fps.webm`,
+        filename: `${activeCard.id}-${settings.finishId}-60fps.mp4`,
       });
       dom.statusToast.textContent =
-        lang === 'zh' ? '60fps 竖屏样片已导出 (.webm)' : '60fps vertical reel exported (.webm)';
+        lang === 'zh'
+          ? `60fps 竖屏视频已导出 (${res.filename})`
+          : `60fps vertical video exported (${res.filename})`;
     } catch (err) {
       dom.statusToast.textContent = String(err.message || err);
     } finally {
