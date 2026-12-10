@@ -1,11 +1,19 @@
 /**
- * PrismBinder WebGL HDR Holographic Card Renderer (MIT License)
- * -------------------------------------------------------------
+ * PrismBinder WebGL HDR Holographic Card Renderer v1.1 (MIT License)
+ * ------------------------------------------------------------------
  * 100% original zero-dependency WebGL 1.0 shader engine featuring:
- * - 1.55x transparent Overscan viewport for true pop-out breakout
+ * - 1.48x..2.35x transparent Overscan viewport for true pop-out breakout
  * - Signed 3D parallax depth (-2.5 recessed <-> +2.5 pop-out) + GPU cast drop shadow
- * - 6 physically inspired TCG finishes (Cosmos Swirl, SAR Etched Relief,
- *   Voronoi Crystal Prism, Liquid Gold SP, Chromatic HDR Contour, Studio Acrylic)
+ * - 9 physically inspired collector card finishes covering TCG & Sports Cards:
+ *   0: Cosmos Swirl (Vintage Star Holo)
+ *   1: SAR Etched Relief (Concentric Fingerprint Foil)
+ *   2: Voronoi Crystal Prism (Ice Facets)
+ *   3: Cracked Ice (High-Contrast Metallic Sports Refractor)
+ *   4: Superfractor 1/1 (Gold Vinyl Concentric Spiral Refractor)
+ *   5: Manga Foil (Comic Halftone Silver + Liquid Gold Character Contour)
+ *   6: Liquid Gold SP (Brushed Champagne Gold)
+ *   7: HDR Contour Glow (Chromatic Dual-Pass Bloom)
+ *   8: Studio Acrylic (Pure Auction Softbox)
  * - Dual-scale separable Gaussian HDR Bloom (RGBM encoded) + Filmic tone mapping
  * - Live 3D layer explode inspector mode
  */
@@ -64,7 +72,7 @@ uniform float uAspect;     // Card height / width (e.g. 1.4)
 uniform float uDepth;      // Signed depth: -2.5 (recessed) to +2.5 (pop-out)
 uniform float uGlow;       // Contour HDR glow intensity (0..2.5)
 uniform float uFoil;       // Foil reflectance strength (0..1.5)
-uniform float uFinish;     // 0=cosmos, 1=sar, 2=crystal, 3=gold, 4=contour, 5=studio
+uniform float uFinish;     // 0..8 finish index
 uniform float uExplode;    // 0..1 layer spread inspection
 uniform float uGlowPass;   // 1.0 = emit HDR pass, 0.0 = final display pass
 uniform float uPx;         // 1.0 / canvasWidth
@@ -89,12 +97,10 @@ vec2 hash22(vec2 p) {
   return fract(vec2(262144.0, 32768.0) * n);
 }
 
-// Smooth iridescent spectrum palette
 vec3 prismPalette(float t) {
   return 0.54 + 0.46 * cos(6.28318 * (t + vec3(0.0, 0.31, 0.64)));
 }
 
-// Rounded rectangle SDF in card UV space [0,1]x[0,1]
 float roundedCardMask(vec2 p, float rad) {
   vec2 halfSize = vec2(0.5, 0.5 * uAspect);
   vec2 q = abs((p - 0.5) * vec2(1.0, uAspect)) - (halfSize - vec2(rad));
@@ -106,9 +112,9 @@ float inBounds(vec2 p) {
   return step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
 }
 
-// Procedural Voronoi Crystal Facets: returns vec3(facetFlash, edgeLine, facetHueSeed)
-vec3 voronoiCrystal(vec2 p, vec2 viewDir) {
-  vec2 scaled = p * vec2(8.5, 11.8);
+// Voronoi facets: vec3(facetFlash, edgeLine, facetSeed)
+vec3 voronoiFacets(vec2 p, vec2 viewDir, vec2 density, float sharpness) {
+  vec2 scaled = p * density;
   vec2 cell = floor(scaled);
   vec2 frac = fract(scaled);
   float minD = 8.0;
@@ -119,7 +125,7 @@ vec3 voronoiCrystal(vec2 p, vec2 viewDir) {
     for (int x = -1; x <= 1; x++) {
       vec2 neighbor = vec2(float(x), float(y));
       vec2 rnd = hash22(cell + neighbor);
-      vec2 pt = neighbor + 0.18 + 0.64 * rnd;
+      vec2 pt = neighbor + 0.14 + 0.72 * rnd;
       float d = length(pt - frac);
       if (d < minD) {
         secD = minD;
@@ -130,18 +136,16 @@ vec3 voronoiCrystal(vec2 p, vec2 viewDir) {
       }
     }
   }
-  vec2 facetNormal = normalize((hash22(bestId) - 0.5) * 1.8 + vec2(0.001));
-  float align = max(0.0, dot(facetNormal, normalize(viewDir + vec2(0.15, -0.12))));
-  float flash = pow(align, 4.5);
-  float edge = 1.0 - smoothstep(0.015, 0.075, secD - minD);
-  float seed = hash21(bestId);
-  return vec3(flash, edge, seed);
+  vec2 nrm = normalize((hash22(bestId) - 0.5) * 2.0 + vec2(0.001));
+  float align = max(0.0, dot(nrm, normalize(viewDir + vec2(0.16, -0.14))));
+  float flash = pow(align, sharpness);
+  float edge = 1.0 - smoothstep(0.012, 0.065, secD - minD);
+  return vec3(flash, edge, hash21(bestId));
 }
 
-// Procedural Vintage Cosmos Star Orbs & Swirl
+// 0: Vintage Cosmos Star Orbs & Swirl
 vec3 cosmosHolo(vec2 p, vec2 viewDir) {
   vec3 acc = vec3(0.0);
-  // Layer A bokeh orbs shifting with view
   vec2 uvA = (p + viewDir * 0.09) * vec2(7.0, 9.8);
   vec2 idA = floor(uvA);
   vec2 fA = fract(uvA) - 0.5;
@@ -149,10 +153,8 @@ vec3 cosmosHolo(vec2 p, vec2 viewDir) {
   float rA = length(fA - (rndA - 0.5) * 0.45);
   float orbA = smoothstep(0.28, 0.03, rA) * step(0.45, rndA.x);
   float gateA = pow(max(0.0, cos((rndA.y * 6.28) + viewDir.x * 4.5 + viewDir.y * 3.0)), 3.0);
-  vec3 tintA = mix(vec3(0.48, 0.88, 1.0), vec3(0.84, 0.66, 1.0), rndA.y);
-  acc += tintA * orbA * (0.35 + 0.95 * gateA);
+  acc += mix(vec3(0.48, 0.88, 1.0), vec3(0.84, 0.66, 1.0), rndA.y) * orbA * (0.35 + 0.95 * gateA);
 
-  // Layer B counter-parallax smaller star dots
   vec2 uvB = (p - viewDir * 0.07 + 0.31) * vec2(12.0, 16.5);
   vec2 idB = floor(uvB);
   vec2 fB = fract(uvB) - 0.5;
@@ -160,10 +162,8 @@ vec3 cosmosHolo(vec2 p, vec2 viewDir) {
   float rB = length(fB - (rndB - 0.5) * 0.5);
   float orbB = smoothstep(0.20, 0.02, rB) * step(0.58, rndB.x);
   float gateB = pow(max(0.0, sin((rndB.x * 6.28) - viewDir.x * 5.2 + viewDir.y * 3.8)), 4.0);
-  vec3 tintB = mix(vec3(0.88, 0.96, 1.0), vec3(1.0, 0.88, 0.55), rndB.y);
-  acc += tintB * orbB * (0.25 + 1.15 * gateB);
+  acc += mix(vec3(0.88, 0.96, 1.0), vec3(1.0, 0.88, 0.55), rndB.y) * orbB * (0.25 + 1.15 * gateB);
 
-  // Signature vintage WOTC swirl ring in upper artwork region
   vec2 swP = (p - vec2(0.32 + viewDir.x * 0.04, 0.66 + viewDir.y * 0.03)) * vec2(1.0, uAspect);
   float swR = length(swP);
   float swA = atan(swP.y, swP.x);
@@ -171,104 +171,130 @@ vec3 cosmosHolo(vec2 p, vec2 viewDir) {
   float swMask = smoothstep(0.22, 0.05, swR) * smoothstep(0.015, 0.045, swR);
   float swGate = 0.4 + 0.6 * smoothstep(-0.3, 0.7, dot(normalize(viewDir + 0.01), vec2(0.7, -0.5)));
   acc += vec3(0.68, 0.92, 1.0) * spiral * swMask * swGate * 0.85;
-
   return acc;
 }
 
-// Procedural Japanese SAR Concentric Etched Fingerprint Relief
+// 1: Japanese SAR Concentric Etched Fingerprint Relief
 float sarEtchedGrooves(vec2 p, vec2 viewDir) {
   vec2 q = (p - vec2(0.5, 0.52)) * vec2(1.0, uAspect);
   float r = length(q);
   float warp = sin(q.x * 11.0 + q.y * 7.0) * 0.018 + cos(q.y * 14.0 - q.x * 9.0) * 0.014;
-  float phase = (r + warp) * 185.0;
-  float ridge = sin(phase);
-  // Anisotropic directional slope lighting along fingerprint normal
+  float ridge = sin((r + warp) * 185.0);
   vec2 radialDir = normalize(q + vec2(0.0001));
   float aniso = 0.5 + 0.5 * dot(radialDir, normalize(viewDir + vec2(0.25, -0.35)));
   float sheenBand = pow(max(0.0, 1.0 - abs(fract(p.x * 0.62 + p.y * 0.42 + viewDir.x * 1.45 + viewDir.y * 0.75) - 0.5) * 2.0), 2.8);
   return (0.45 + 0.55 * ridge) * aniso * (0.28 + 1.15 * sheenBand);
 }
 
+// 4: Sports Card Superfractor 1/1 Concentric Gold Vinyl Spiral
+vec3 superfractorGold(vec2 p, vec2 viewDir) {
+  vec2 q = (p - vec2(0.5, 0.5)) * vec2(1.0, uAspect);
+  float r = length(q);
+  float a = atan(q.y, q.x);
+  // Iconic tight concentric spiral vinyl grooves + sweeping radial starburst reflection
+  float rings = 0.5 + 0.5 * sin(r * 135.0 + a * 3.0 - viewDir.x * 5.0);
+  float radialRays = pow(abs(cos(a * 4.0 + viewDir.x * 3.2 - viewDir.y * 2.0)), 3.2);
+  float vinylRingBand = pow(0.5 + 0.5 * sin(r * 28.0 - viewDir.x * 3.5 - viewDir.y * 2.2), 2.4);
+  vec3 goldDark = vec3(0.76, 0.48, 0.06);
+  vec3 goldMid  = vec3(0.99, 0.78, 0.22);
+  vec3 goldHot  = vec3(1.00, 0.97, 0.78);
+  vec3 gCol = mix(goldDark, goldMid, rings * 0.6 + vinylRingBand * 0.4);
+  gCol = mix(gCol, goldHot, pow(radialRays * rings, 1.6) * 0.85);
+  return gCol * (0.34 + 0.78 * radialRays + 0.25 * vinylRingBand);
+}
+
+// 5: Manga Rare Silver Halftone Ink + Metallic Sweep
+vec3 mangaSilverFoil(vec2 p, vec2 viewDir, float lightBand) {
+  vec2 dotGrid = fract(p * vec2(84.0, 118.0)) - 0.5;
+  float halftone = smoothstep(0.36, 0.14, length(dotGrid));
+  float diagHatch = 0.5 + 0.5 * sin((p.x * 240.0 - p.y * 240.0) + viewDir.x * 4.0);
+  vec3 coolSilver = mix(vec3(0.62, 0.70, 0.82), vec3(0.96, 0.98, 1.0), lightBand);
+  return coolSilver * (halftone * 0.28 + diagHatch * lightBand * 0.32 + lightBand * 0.24);
+}
+
 void main() {
-  // 1.55x Overscan space so protruding pop-out characters & explode layers never clip!
   float overscan = mix(1.48, 2.35, uExplode);
   vec2 p = (vUv - 0.5) * overscan + 0.5;
 
-  // Parallax & Explode UV offsets
   float popOut = max(uDepth, 0.0);
   float recess = min(uDepth, 0.0);
 
-  // Layer explode horizontal offsets (L0 left, L2 center-left, L1 center-right, L3 contour far-right)
   vec2 expBg   = vec2(-0.52, 0.0) * uExplode;
   vec2 expUi   = vec2(-0.14, 0.0) * uExplode;
   vec2 expChar = vec2( 0.24, 0.0) * uExplode;
   vec2 expStr  = vec2( 0.58, 0.0) * uExplode;
 
-  // Background UV: overscanned gently so it glides smoothly with zero edge gap
   vec2 bgCardP = p - expBg;
   float bgCardMask = roundedCardMask(bgCardP, 0.046);
   vec2 bgUv = (bgCardP - 0.5) * mix(0.86, 1.0, uExplode) + 0.5 + uView * 0.065 * (1.0 - uExplode * 0.7);
   vec4 bgTex = texture2D(uBg, bgUv);
   bgTex.a *= bgCardMask * inBounds(bgUv);
 
-  // UI / Frame UV: sits at anchor card plane (shifts slightly forward when depth > 0 in pop-out)
   vec2 uiP = p - expUi - uView * (0.012 * popOut);
   float uiCardMask = roundedCardMask(uiP, 0.046);
   vec4 uiTex = texture2D(uUi, uiP);
   uiTex.a *= uiCardMask * inBounds(uiP);
 
-  // Character UV:
-  // - Negative depth -> sinks behind UI, clipped inside card boundary
-  // - Positive depth -> breaks OUT in front of UI, unclipped in Overscan space!
   vec2 chShift = uView * (uDepth >= 0.0 ? 0.048 * popOut : 0.036 * recess);
   vec2 chP = p - expChar + chShift;
   float chClip = (uDepth > 0.0 || uExplode > 0.02) ? 1.0 : bgCardMask;
   vec4 chTex = texture2D(uChar, chP);
   chTex.a *= chClip * inBounds(chP);
 
-  // Structure contour map (moves locked with Character unless exploded)
   vec2 stP = p - expStr + chShift * (1.0 - uExplode);
   float stSample = texture2D(uStruct, uExplode > 0.02 ? stP : chP).a * inBounds(uExplode > 0.02 ? stP : chP);
   float contourLine = stSample * (uExplode > 0.02 ? 1.0 : chTex.a);
 
-  // Directional floating drop shadow cast by pop-out character onto card below
   vec2 shadowUv = p - expUi + chShift * 0.45 + vec2(uView.x * 0.022, uView.y * 0.022 - 0.016);
   float shadowSample = texture2D(uChar, shadowUv).a * inBounds(shadowUv);
-  float castShadow = shadowSample * smoothstep(0.05, 1.2, popOut) * (1.0 - uExplode) * bgCardMask * 0.52;
+  float castShadow = shadowSample * smoothstep(0.05, 1.2, popOut) * (1.0 - uExplode) * bgCardMask * 0.54;
 
-  // Dynamic diagonal light sweep
   float lightPhase = p.x * 0.64 + p.y * 0.38 + uView.x * 1.65 + uView.y * 0.82;
   float lightBand = pow(max(0.0, 1.0 - abs(fract(lightPhase + 0.15) - 0.5) * 2.0), 3.0);
   vec3 spectrum = prismPalette(lightPhase * 1.85);
   float microGlitter = pow(hash21(floor(bgCardP * vec2(520.0, 728.0))), 26.0);
 
-  // Compose base plate + apply finish-specific background shader
   vec3 bgCol = bgTex.rgb;
   float fin = floor(uFinish + 0.5);
 
   if (fin < 0.5) {
-    // 0: Vintage Cosmos Swirl
-    vec3 cosmos = cosmosHolo(bgCardP, uView);
-    bgCol += cosmos * 0.58 * uFoil;
+    // 0: Cosmos Swirl
+    bgCol += cosmosHolo(bgCardP, uView) * 0.58 * uFoil;
     bgCol += vec3(0.75, 0.92, 1.0) * microGlitter * lightBand * 0.42 * uFoil;
   } else if (fin < 1.5) {
-    // 1: Japanese SAR Etched Relief (subtle base + strong full-card anisotropic grooves)
+    // 1: SAR Etched Relief
     float grooves = sarEtchedGrooves(bgCardP, uView);
     bgCol += mix(vec3(0.76, 0.90, 1.0), vec3(1.0, 0.94, 0.80), lightBand) * grooves * 0.32 * uFoil;
     bgCol += vec3(0.95, 0.97, 1.0) * microGlitter * 0.55 * uFoil;
   } else if (fin < 2.5) {
     // 2: Voronoi Crystal Prism
-    vec3 cr = voronoiCrystal(bgCardP, uView);
+    vec3 cr = voronoiFacets(bgCardP, uView, vec2(8.5, 11.8), 4.5);
     vec3 shardCol = mix(vec3(0.45, 0.90, 1.0), vec3(0.86, 0.78, 1.0), cr.z);
     bgCol += shardCol * (cr.x * 0.95 + cr.y * 0.24) * uFoil;
     bgCol += vec3(0.92, 0.98, 1.0) * cr.x * cr.x * 0.55 * uFoil;
   } else if (fin < 3.5) {
-    // 3: Liquid Gold SP Foil (zero rainbow)
+    // 3: Cracked Ice (Sports Card High-Contrast Metallic Shattered Refractor!)
+    vec3 iceA = voronoiFacets(bgCardP, uView, vec2(12.5, 17.5), 6.2);
+    vec3 iceB = voronoiFacets(bgCardP + vec2(0.17, 0.29), -uView * 0.8, vec2(18.0, 25.0), 7.5);
+    vec3 refrTint = mix(vec3(0.84, 0.93, 1.0), spectrum * 0.48 + vec3(0.58), 0.42);
+    bgCol += refrTint * (iceA.x * 0.92 + iceB.x * 0.58 + iceA.y * 0.24) * uFoil;
+    bgCol += vec3(1.0) * pow(max(iceA.x, iceB.x), 2.8) * 0.62 * uFoil;
+  } else if (fin < 4.5) {
+    // 4: Superfractor 1/1 (Gold Vinyl Concentric Spiral Refractor!)
+    vec3 sf = superfractorGold(bgCardP, uView);
+    bgCol = mix(bgCol, bgCol * 0.65 + sf * 0.62, 0.68 * uFoil);
+    bgCol += vec3(1.0, 0.94, 0.68) * microGlitter * 0.45 * uFoil;
+  } else if (fin < 5.5) {
+    // 5: Manga Foil (Silver Comic Halftone Plate + Warm Gold Hero Accents)
+    bgCol += mangaSilverFoil(bgCardP, uView, lightBand) * 0.62 * uFoil;
+    bgCol += vec3(0.96, 0.98, 1.0) * microGlitter * lightBand * 0.35 * uFoil;
+  } else if (fin < 6.5) {
+    // 6: Liquid Gold SP
     float brushed = 0.5 + 0.5 * sin(bgCardP.y * 420.0);
     vec3 goldCol = mix(vec3(0.86, 0.62, 0.16), vec3(1.0, 0.95, 0.74), lightBand);
     bgCol += goldCol * (lightBand * 0.42 + brushed * lightBand * 0.18 + microGlitter * 0.45) * uFoil;
-  } else if (fin < 4.5) {
-    // 4: Chromatic HDR Contour Bloom + crisp background diamond starlight
+  } else if (fin < 7.5) {
+    // 7: HDR Contour Glow + Starlight
     bgCol = mix(bgCol, bgCol * (0.68 + spectrum * 0.65) + spectrum * 0.06, lightBand * 0.48 * uFoil);
     vec2 sc = fract(bgCardP * vec2(22.0, 31.0)) - 0.5;
     float sSeed = hash21(floor(bgCardP * vec2(22.0, 31.0)));
@@ -276,11 +302,8 @@ void main() {
                     + pow(max(0.0, 1.0 - abs(sc.y) * 16.0), 12.0) * pow(max(0.0, 1.0 - abs(sc.x) * 2.2), 5.0);
     bgCol += spectrum * (crossStar * step(0.955, sSeed) * lightBand * 0.78 + microGlitter * lightBand * 0.16) * uFoil;
   }
-  // 5 = Studio Collector: pure clean background, zero artificial foil color!
+  // 8 = Studio Acrylic
 
-  // Stack order depends cleanly on signed depth:
-  // - Depth >= 0 (Pop-Out): BG -> UI -> Cast Shadow -> Character (breaks out in front!)
-  // - Depth <  0 (Recessed): BG -> Character -> UI (classic recessed shadowbox!)
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
@@ -288,37 +311,30 @@ void main() {
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
 
-    // Composite UI plate on top of background
     vec3 uiCol = uiTex.rgb;
     if (fin > 0.5 && fin < 1.5) {
-      // SAR etched fingerprint relief sweeps across UI & border too!
-      float gUi = sarEtchedGrooves(uiP, uView);
-      uiCol += mix(vec3(0.84, 0.94, 1.0), vec3(1.0, 0.94, 0.78), lightBand) * gUi * 0.24 * uFoil;
+      uiCol += mix(vec3(0.84, 0.94, 1.0), vec3(1.0, 0.94, 0.78), lightBand) * sarEtchedGrooves(uiP, uView) * 0.24 * uFoil;
     } else if (fin > 2.5 && fin < 3.5) {
-      // Liquid gold specular sweep across UI frame!
-      vec3 gGold = mix(vec3(0.92, 0.68, 0.20), vec3(1.0, 0.96, 0.78), lightBand);
-      uiCol += gGold * lightBand * 0.36 * uFoil;
+      vec3 iceUi = voronoiFacets(uiP, uView, vec2(12.5, 17.5), 6.2);
+      uiCol += vec3(0.92, 0.97, 1.0) * (iceUi.x * 0.42 + iceUi.y * 0.14) * uFoil;
+    } else if (fin > 3.5 && fin < 4.5) {
+      uiCol += superfractorGold(uiP, uView) * 0.34 * uFoil;
+    } else if (fin > 5.5 && fin < 6.5) {
+      uiCol += mix(vec3(0.92, 0.68, 0.20), vec3(1.0, 0.96, 0.78), lightBand) * lightBand * 0.36 * uFoil;
     }
     col = mix(col, uiCol, uiTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
 
-    // Apply soft directional drop shadow under the floating character
     col *= (1.0 - castShadow);
 
-    // Composite Pop-Out Character in FRONT of card & UI!
     vec3 chCol = chTex.rgb;
-    if (fin > 0.5 && fin < 1.5) {
-      float gCh = sarEtchedGrooves(chP, uView);
-      chCol += vec3(0.95, 0.98, 1.0) * gCh * 0.10 * uFoil;
-    } else if (fin > 2.5 && fin < 3.5) {
-      chCol += vec3(1.0, 0.88, 0.52) * lightBand * 0.14 * uFoil;
-    } else if (fin > 1.5 && fin < 2.5) {
-      chCol += vec3(0.75, 0.96, 1.0) * lightBand * 0.12 * uFoil;
-    }
+    if (fin > 0.5 && fin < 1.5) chCol += vec3(0.95, 0.98, 1.0) * sarEtchedGrooves(chP, uView) * 0.10 * uFoil;
+    else if (fin > 2.5 && fin < 3.5) chCol += vec3(0.88, 0.96, 1.0) * lightBand * 0.08 * uFoil;
+    else if (fin > 3.5 && fin < 4.5) chCol += vec3(1.0, 0.88, 0.45) * lightBand * 0.16 * uFoil;
+    else if (fin > 4.5 && fin < 6.5) chCol += vec3(1.0, 0.90, 0.58) * lightBand * 0.12 * uFoil;
     col = mix(col, chCol, chTex.a);
     alpha = clamp(alpha + (1.0 - alpha) * chTex.a, 0.0, 1.0);
   } else {
-    // Recessed Shadowbox mode: BG -> Character -> UI
     col = bgCol * bgTex.a;
     alpha = bgTex.a;
     col = mix(col, chTex.rgb, chTex.a);
@@ -327,7 +343,6 @@ void main() {
     alpha = clamp(alpha + (1.0 - alpha) * uiTex.a, 0.0, 1.0);
   }
 
-  // In Explode mode, also show the white Structure contour map cleanly as Layer 4 on the far right!
   if (uExplode > 0.02) {
     float stVis = stSample * uExplode;
     vec3 stPreview = mix(vec3(0.45, 0.90, 1.0), spectrum, 0.45);
@@ -340,21 +355,22 @@ void main() {
     return;
   }
 
-  // Studio softbox diagonal glare across the whole card surface
   float softbox = pow(max(0.0, 1.0 - length((bgCardP - vec2(0.5 + uView.x * 0.55, 0.55 + uView.y * 0.5)) * vec2(1.0, 0.78))), 4.2);
   float diagStreak = pow(max(0.0, 1.0 - abs((bgCardP.x * 0.72 + bgCardP.y * 0.42) - (0.55 - uView.x * 0.35)) * 4.2), 3.0);
-  float glareBoost = (fin > 4.5) ? 0.24 : 0.11;
+  float glareBoost = (fin > 7.5) ? 0.24 : 0.11;
   col += vec3(0.95, 0.98, 1.0) * (softbox * glareBoost + diagStreak * glareBoost * 0.65) * alpha * (1.0 - uExplode * 0.6);
 
-  // HDR Contour Emission (strictly masked to Structure lines!)
   float env = smoothstep(0.04, 0.45, lightBand);
   vec3 emitTint = vec3(0.65, 0.92, 1.0);
   if (fin < 0.5) emitTint = mix(vec3(0.55, 0.88, 1.0), vec3(0.86, 0.72, 1.0), 0.45);
   else if (fin < 1.5) emitTint = mix(vec3(0.88, 0.95, 1.0), vec3(1.0, 0.90, 0.68), 0.45);
   else if (fin < 2.5) emitTint = mix(vec3(0.45, 0.95, 1.0), vec3(0.92, 0.99, 1.0), 0.5);
-  else if (fin < 3.5) emitTint = vec3(1.0, 0.82, 0.34);
-  else if (fin < 4.5) emitTint = spectrum * 0.88 + vec3(0.12);
-  else emitTint = vec3(0.0); // Studio mode disables artificial contour neon
+  else if (fin < 3.5) emitTint = mix(vec3(0.82, 0.95, 1.0), vec3(1.0, 1.0, 1.0), 0.55); // Cracked Ice crisp white-ice rim
+  else if (fin < 4.5) emitTint = vec3(1.0, 0.84, 0.28);                                // Superfractor blazing gold rim
+  else if (fin < 5.5) emitTint = vec3(1.0, 0.80, 0.30);                                // Manga Foil gold character rim
+  else if (fin < 6.5) emitTint = vec3(1.0, 0.82, 0.34);                                // Liquid Gold SP
+  else if (fin < 7.5) emitTint = spectrum * 0.88 + vec3(0.12);                         // Chromatic HDR Contour
+  else emitTint = vec3(0.0);                                                           // Studio
 
   float uiOcclude = (uDepth < 0.0) ? (1.0 - uiTex.a) : 1.0;
   vec3 emission = emitTint * contourLine * (0.22 + 0.95 * env) * uFoil * uGlow * 14.0 * uiOcclude;
@@ -367,12 +383,10 @@ void main() {
   vec3 bloom = unpackRGBM(texture2D(uBloomNear, vUv)) * 0.58 + unpackRGBM(texture2D(uBloomWide, vUv)) * 0.82;
   bloom *= uiOcclude * (0.35 + 0.65 * contourLine);
 
-  // Un-premultiply color cleanly, apply linear HDR filmic tone map, then output premultiplied alpha
   vec3 baseRgb = clamp(col / max(alpha, 0.0001), 0.0, 1.0);
   vec3 linear = pow(baseRgb, vec3(2.2));
   vec3 hdr = linear + emission * 0.24 + bloom * 0.72;
   vec3 mapped = 1.0 - exp(-hdr * 1.15);
-  // Subtle boost to keep non-glowing card colors faithful to original artwork
   vec3 finalRgb = mix(linear, mapped, clamp(length(emission + bloom) * 0.35, 0.0, 1.0));
   vec3 srgb = pow(clamp(finalRgb, 0.0, 1.0), vec3(1.0 / 2.2));
 
@@ -381,12 +395,15 @@ void main() {
 `;
 
 export const FINISH_MODES = [
-  { id: 'cosmos',  index: 0, zh: '星云闪',   en: 'Cosmos Swirl' },
-  { id: 'sar',     index: 1, zh: 'SAR压纹',  en: 'SAR Etched' },
-  { id: 'crystal', index: 2, zh: '水晶碎钻', en: 'Crystal Prism' },
-  { id: 'gold',    index: 3, zh: '鎏金浮雕', en: 'Liquid Gold' },
-  { id: 'contour', index: 4, zh: '轮廓流光', en: 'HDR Contour' },
-  { id: 'studio',  index: 5, zh: '棚拍实卡', en: 'Studio Acrylic' },
+  { id: 'cosmos',       index: 0, zh: '星云闪',     en: 'Cosmos Swirl' },
+  { id: 'sar',          index: 1, zh: 'SAR压纹',    en: 'SAR Etched' },
+  { id: 'crystal',      index: 2, zh: '水晶碎钻',   en: 'Crystal Prism' },
+  { id: 'cracked_ice',  index: 3, zh: '碎冰折',     en: 'Cracked Ice' },
+  { id: 'superfractor', index: 4, zh: '螺旋金折',   en: 'Superfractor' },
+  { id: 'manga',        index: 5, zh: '漫画银金',   en: 'Manga Foil' },
+  { id: 'gold',         index: 6, zh: '鎏金浮雕',   en: 'Liquid Gold' },
+  { id: 'contour',      index: 7, zh: '轮廓流光',   en: 'HDR Contour' },
+  { id: 'studio',       index: 8, zh: '棚拍实卡',   en: 'Studio Acrylic' },
 ];
 
 export async function createHoloRenderer(canvas) {
@@ -395,7 +412,7 @@ export async function createHoloRenderer(canvas) {
     premultipliedAlpha: true,
     antialias: false,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: true, // Required for clean MediaRecorder & screenshots
+    preserveDrawingBuffer: true,
   });
   if (!gl) throw new Error('WebGL is not supported in this browser.');
 
@@ -498,7 +515,6 @@ export async function createHoloRenderer(canvas) {
       img.src = src;
     });
 
-  // Auto-generate Sobel contour canvas when user uploads layers without a structure image
   function deriveStructureCanvas(charImg) {
     const c = document.createElement('canvas');
     c.width = charImg.naturalWidth || charImg.width;
@@ -570,7 +586,6 @@ export async function createHoloRenderer(canvas) {
     const vx = Math.sin((ry * Math.PI) / 180) * 0.95;
     const vy = Math.sin((rx * Math.PI) / 180) * 0.95;
 
-    // Pass 1: HDR contour emission into half-res FBO
     bindQuad(sceneProg);
     layerTex.forEach((t, i) => bindUnit(t, i));
     bindUnit(fboNear.tex, 4);
@@ -587,13 +602,11 @@ export async function createHoloRenderer(canvas) {
     gl.viewport(0, 0, fboEmit.w, fboEmit.h);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // Dual-scale separable Gaussian HDR bloom
     blurStep(fboEmit, fboTmpA, 1.35, 0.0);
     blurStep(fboTmpA, fboNear, 0.0, 1.35);
     blurStep(fboNear, fboTmpB, 4.2, 0.0);
     blurStep(fboTmpB, fboWide, 0.0, 2.6);
 
-    // Final screen composite
     bindQuad(sceneProg);
     layerTex.forEach((t, i) => bindUnit(t, i));
     bindUnit(fboNear.tex, 4);

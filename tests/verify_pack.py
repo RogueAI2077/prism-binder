@@ -11,7 +11,7 @@ PACK_SCRIPT = REPO_ROOT / 'skill/prism-binder/scripts/pack_card.py'
 
 class TestPrismBinder(unittest.TestCase):
     def test_builtin_original_cards_exist_and_have_valid_dimensions(self):
-        for slug in ('astral-leviathan', 'kitsune-eclipse', 'solaria-aegis'):
+        for slug in ('hyper-dunk-09', 'golden-striker-10', 'captain-nova', 'astral-leviathan', 'kitsune-eclipse', 'solaria-aegis'):
             card_dir = REPO_ROOT / 'assets/cards' / slug
             for name in ('bg.webp', 'character.webp', 'ui.webp', 'structure.webp', 'thumb.webp'):
                 p = card_dir / name

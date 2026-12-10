@@ -2,22 +2,24 @@ import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
 import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js';
 import { createMotionController } from '../engine/binder-motion.js';
 import { recordShowcaseReel } from '../engine/recorder.js';
+import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
 
 const I18N = {
   zh: {
-    subtitle: 'Nano Banana 3 原生拆层 · WebGL HDR 实体卡牌工艺与电子卡册',
+    subtitle: 'WebGL HDR 全息电子卡册 · TCG / 漫画卡 / 球星卡 9 种实卡工艺（100% 本地渲染）',
     importBtn: '+ 导入我的图层',
     gyroOff: '开启陀螺仪',
     gyroOn: '关闭陀螺仪',
     immersiveEnter: '沉浸全屏',
     immersiveExit: '退出全屏',
-    finishLabel: '实体卡牌 WebGL HDR 工艺（6 种）',
+    finishLabel: '实体卡牌 WebGL HDR 工艺（9 种 · 动漫卡 + 球星卡）',
     playPause: '暂停晃动',
     playStart: '自动晃动',
     explodeOn: '3D 炸开图层',
     explodeOff: '合并卡片',
-    slabOn: '套上评级壳',
-    slabOff: '切换裸卡',
+    slabNone: '评级壳：裸卡',
+    slabRed: '评级壳：红白标',
+    slabGold: '评级壳：黑金标',
     flipBtn: '翻看卡背',
     resetBtn: '回正视角',
     recordBtn: '录制 60fps 竖屏样片',
@@ -25,38 +27,40 @@ const I18N = {
     depthLabel: '立体景深（负值凹陷 / 正值破框）',
     glowLabel: 'HDR 轮廓流光强度',
     foilLabel: '工艺反光强度',
-    binderTitle: '我的电子卡册（点开任意卡全屏把玩）',
+    binderTitle: '我的电子卡册（支持本地持久化保存 · 点开全屏把玩）',
     stageHint: '悬停或拖动转卡 · 点击翻看卡背 · 手机打开支持陀螺仪',
-    importTitle: '导入你的 Nano Banana 3 分层素材',
-    importDesc: '把 AI Studio 拆出来的透明图层直接拖进来即可实时预览，无需命令行；结构线稿层可留空自动提取。',
+    importTitle: '导入你的 Nano Banana 3 分层素材（纯本地保存）',
+    importDesc: '所有图片仅保存在你当前浏览器的本地 IndexedDB 中，绝不上传任何服务器，刷新页面也不会丢失；结构线稿层可留空自动提取。',
     importName: '卡片名称',
     importBg: 'L0 背景底图 (必选)',
-    importChar: 'L1 透明角色 (必选)',
+    importChar: 'L1 透明角色/球星 (必选)',
     importUi: 'L2 透明卡框/文字 (必选)',
     importStruct: 'L3 轮廓线稿 (可选·自动提取)',
     importCancel: '取消',
-    importSubmit: '加入卡册并预览',
-    gyroHttps: '陀螺仪需要 HTTPS 页面（手机部署到 Cloudflare Pages 后即可启用）',
+    importSubmit: '保存到本地卡册并预览',
+    gyroHttps: '陀螺仪需要 HTTPS 页面（手机直接打开 GitHub Pages 链接即可启用）',
     gyroUnavailable: '当前桌面设备无陀螺仪，直接拖动鼠标即可旋转',
     gyroDenied: '未获得手机陀螺仪权限，请在 Safari 设置中允许动作与方向访问',
     gyroActive: '陀螺仪已启用 · 倾斜手机把玩卡片',
     gyroNoData: '未收到传感器数据，桌面端请直接拖动或悬停体验',
-    legend: ['← L0 补全背景', 'L2 卡框文字', 'L1 破框角色', 'L3 HDR 轮廓线 →'],
+    savedLocal: '已保存到本地浏览器卡册（仅存本机，刷新不丢失）',
+    legend: ['← L0 补全背景', 'L2 卡框文字', 'L1 破框主体', 'L3 HDR 轮廓线 →'],
   },
   en: {
-    subtitle: 'Nano Banana 3 Layer Engine · WebGL HDR Physical TCG Finishes & Binder',
+    subtitle: 'WebGL HDR Holographic Card Binder · 9 Physical TCG & Sports Card Shaders (100% Client-Side)',
     importBtn: '+ Import Layers',
     gyroOff: 'Enable Gyro',
     gyroOn: 'Disable Gyro',
     immersiveEnter: 'Immersive',
     immersiveExit: 'Exit Fullscreen',
-    finishLabel: 'Physical TCG WebGL HDR Finishes (6)',
+    finishLabel: 'Physical TCG & Sports WebGL Finishes (9)',
     playPause: 'Pause Sway',
     playStart: 'Auto Sway',
     explodeOn: '3D Explode',
     explodeOff: 'Merge Layers',
-    slabOn: 'Graded Slab',
-    slabOff: 'Raw Card',
+    slabNone: 'Slab: Raw Card',
+    slabRed: 'Slab: Classic Red',
+    slabGold: 'Slab: Black-Gold',
     flipBtn: 'Flip Card',
     resetBtn: 'Recenter',
     recordBtn: 'Record 60fps Vertical Reel',
@@ -64,25 +68,28 @@ const I18N = {
     depthLabel: 'Signed Depth (-Recessed / +Pop-Out)',
     glowLabel: 'HDR Contour Glow',
     foilLabel: 'Foil Reflectance',
-    binderTitle: 'Collector Card Binder (Click any card to inspect)',
+    binderTitle: 'Collector Card Binder (Local IndexedDB Persistence · Click to inspect)',
     stageHint: 'Hover or drag to tilt · Click to flip · Phone gyroscope ready',
-    importTitle: 'Import Your Nano Banana 3 Layers',
-    importDesc: 'Drop transparent PNG/WebP layers from AI Studio Playground directly into your live binder. Structure contour map is auto-derived if omitted.',
+    importTitle: 'Import Your Nano Banana 3 Layers (100% Local)',
+    importDesc: 'Images stay strictly inside your local browser IndexedDB — never uploaded to any server, persisted across reloads. Structure contour map is auto-derived if omitted.',
     importName: 'Card Name',
     importBg: 'L0 Background (Required)',
     importChar: 'L1 Transparent Subject (Required)',
     importUi: 'L2 Transparent Frame/UI (Required)',
     importStruct: 'L3 Structure Contour (Optional)',
     importCancel: 'Cancel',
-    importSubmit: 'Add to Binder',
-    gyroHttps: 'Phone gyroscope requires HTTPS (deploy to Cloudflare Pages for mobile testing).',
+    importSubmit: 'Save to Local Binder',
+    gyroHttps: 'Phone gyroscope requires HTTPS (open the GitHub Pages demo on your phone).',
     gyroUnavailable: 'No orientation sensor on this device — drag or hover to tilt.',
     gyroDenied: 'Motion permission denied. Allow Motion & Orientation in Safari settings.',
     gyroActive: 'Gyroscope active · Tilt your phone to inspect',
     gyroNoData: 'No sensor stream detected; drag or hover to tilt.',
+    savedLocal: 'Saved locally in your browser binder (zero cloud upload)',
     legend: ['← L0 Background', 'L2 UI Frame', 'L1 Breakout Subject', 'L3 HDR Contour →'],
   },
 };
+
+const SLAB_MODES = ['none', 'red', 'black-gold'];
 
 let lang = 'zh';
 let cards = [];
@@ -91,11 +98,11 @@ let renderer = null;
 let motion = null;
 
 const settings = {
-  finishId: 'cosmos',
-  depth: 1.45,
-  glow: 0.72,
+  finishId: 'cracked_ice',
+  depth: 1.5,
+  glow: 1.15,
   foil: 1.0,
-  slab: true,
+  slabMode: 'black-gold', // 'none' | 'red' | 'black-gold'
   explodeTarget: 0,
   explodeCurrent: 0,
   recording: false,
@@ -165,6 +172,17 @@ function getFinishIndex(id) {
   return FINISH_MODES.find((f) => f.id === id)?.index ?? 0;
 }
 
+function applySlabClasses() {
+  dom.cardRig.classList.toggle('has-slab', settings.slabMode !== 'none');
+  dom.cardRig.classList.toggle('slab-black-gold', settings.slabMode === 'black-gold');
+}
+
+function slabButtonLabel() {
+  if (settings.slabMode === 'red') return t('slabRed');
+  if (settings.slabMode === 'black-gold') return t('slabGold');
+  return t('slabNone');
+}
+
 function updateLabels() {
   dom.subtitle.textContent = t('subtitle');
   dom.importBtn.textContent = t('importBtn');
@@ -176,7 +194,7 @@ function updateLabels() {
   dom.finishLabel.textContent = t('finishLabel');
   dom.playBtn.textContent = motion?.state.autoPlay ? t('playPause') : t('playStart');
   dom.explodeBtn.textContent = settings.explodeTarget > 0.5 ? t('explodeOff') : t('explodeOn');
-  dom.slabBtn.textContent = settings.slab ? t('slabOff') : t('slabOn');
+  dom.slabBtn.textContent = slabButtonLabel();
   dom.flipBtn.textContent = t('flipBtn');
   dom.resetBtn.textContent = t('resetBtn');
   dom.recordBtn.textContent = settings.recording ? t('recording') : t('recordBtn');
@@ -210,7 +228,7 @@ function updateLabels() {
     dom.cardName.textContent = lang === 'zh' ? activeCard.nameZh : activeCard.nameEn;
     dom.cardSet.textContent = lang === 'zh' ? activeCard.setZh : activeCard.setEn;
     dom.cardRarity.textContent = activeCard.rarity;
-    const fObj = FINISH_MODES.find((f) => f.id === settings.finishId);
+    const fObj = FINISH_MODES.find((f) => f.id === settings.finishId) || FINISH_MODES[0];
     dom.stagePill.textContent = `${lang === 'zh' ? activeCard.nameZh : activeCard.nameEn} · ${
       lang === 'zh' ? fObj.zh : fObj.en
     }`;
@@ -222,9 +240,14 @@ function renderBinderGrid() {
   dom.binderGrid.innerHTML = cards
     .map(
       (c) => `
-      <button type="button" class="binder-slot" data-card-id="${c.id}" data-selected="${
+      <div class="binder-slot" role="button" tabindex="0" data-card-id="${c.id}" data-selected="${
         activeCard?.id === c.id
       }">
+        ${
+          c.isUserSaved
+            ? `<button type="button" class="binder-slot-del" data-del-id="${c.id}" aria-label="Delete local card">✕</button>`
+            : ''
+        }
         <div class="binder-thumb">
           <img src="${c.thumb}" alt="${lang === 'zh' ? c.nameZh : c.nameEn}" loading="lazy" />
         </div>
@@ -232,7 +255,7 @@ function renderBinderGrid() {
           <strong>${lang === 'zh' ? c.nameZh : c.nameEn}</strong>
           <span>${c.rarity} · ${lang === 'zh' ? c.setZh : c.setEn}</span>
         </div>
-      </button>`
+      </div>`
     )
     .join('');
 }
@@ -241,8 +264,9 @@ async function selectCard(card) {
   activeCard = card;
   settings.finishId = card.defaultFinish || 'cosmos';
   settings.depth = card.defaultDepth ?? 1.45;
-  settings.glow = card.defaultGlow ?? 0.85;
-  settings.slab = Boolean(card.defaultSlab);
+  settings.glow = card.defaultGlow ?? 0.95;
+  if (typeof card.defaultSlab === 'string') settings.slabMode = card.defaultSlab;
+  else settings.slabMode = card.defaultSlab ? 'red' : 'none';
   settings.explodeTarget = 0;
   settings.explodeCurrent = 0;
 
@@ -251,7 +275,7 @@ async function selectCard(card) {
   dom.foilSlider.value = String(settings.foil);
   syncSliderReadouts();
 
-  dom.cardRig.classList.toggle('has-slab', settings.slab);
+  applySlabClasses();
   dom.cardRig.classList.remove('is-exploded');
   dom.explodeLegend.dataset.visible = 'false';
 
@@ -275,7 +299,6 @@ function syncSliderReadouts() {
   dom.foilOut.textContent = Math.round(Number(settings.foil) * 100) + '%';
 }
 
-// Render loop with visibility & content-visibility lifecycle
 let rafId = null;
 let visible = true;
 let dirty = true;
@@ -333,25 +356,24 @@ function wake() {
   if (!rafId && visible) rafId = requestAnimationFrame(loop);
 }
 
-// Merge public original cards with optional git-ignored local private cards (`assets/local-cards.json`) on localhost
 async function resolveAvailableCards() {
-  let extras = [];
+  const savedLocal = await loadSavedLocalCards();
+  let localJsonCards = [];
   const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
   if (isLocal) {
     try {
       const res = await fetch('./assets/local-cards.json');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) extras = data;
+        if (Array.isArray(data)) localJsonCards = data;
       }
     } catch {
-      // Optional local private deck not present
+      // Optional git-ignored local manifest not present
     }
   }
-  return [...extras, ...BUILTIN_CARDS];
+  return [...savedLocal, ...localJsonCards, ...BUILTIN_CARDS];
 }
 
-// Safari fallback for `<dialog closedby="any">` per Modern Web Guidance
 function bindLightDismissFallback(dialog) {
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     dialog.addEventListener('click', (event) => {
@@ -379,7 +401,6 @@ async function init() {
   cards = await resolveAvailableCards();
   await selectCard(cards[0]);
 
-  // Event wiring
   dom.langBtn.addEventListener('click', () => {
     lang = lang === 'zh' ? 'en' : 'zh';
     updateLabels();
@@ -394,9 +415,28 @@ async function init() {
     wake();
   });
 
-  dom.binderGrid.addEventListener('click', (e) => {
-    const slot = e.target.closest('button[data-card-id]');
+  dom.binderGrid.addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('button[data-del-id]');
+    if (delBtn) {
+      e.stopPropagation();
+      const id = delBtn.dataset.delId;
+      await deleteLocalCard(id);
+      cards = cards.filter((c) => c.id !== id);
+      if (activeCard?.id === id && cards[0]) await selectCard(cards[0]);
+      else renderBinderGrid();
+      return;
+    }
+    const slot = e.target.closest('[data-card-id]');
     if (!slot) return;
+    const found = cards.find((c) => c.id === slot.dataset.cardId);
+    if (found) selectCard(found);
+  });
+
+  dom.binderGrid.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const slot = e.target.closest('[data-card-id]');
+    if (!slot) return;
+    e.preventDefault();
     const found = cards.find((c) => c.id === slot.dataset.cardId);
     if (found) selectCard(found);
   });
@@ -413,9 +453,11 @@ async function init() {
     wake();
   });
 
+  // Cycle: none -> red -> black-gold -> none
   dom.slabBtn.addEventListener('click', () => {
-    settings.slab = !settings.slab;
-    dom.cardRig.classList.toggle('has-slab', settings.slab);
+    const idx = SLAB_MODES.indexOf(settings.slabMode);
+    settings.slabMode = SLAB_MODES[(idx + 1) % SLAB_MODES.length];
+    applySlabClasses();
     updateLabels();
   });
 
@@ -477,7 +519,6 @@ async function init() {
     wake();
   });
 
-  // 1-Click 60fps Choreographed 9:16 Showcase Reel Recorder
   dom.recordBtn.addEventListener('click', async () => {
     if (settings.recording) return;
     settings.recording = true;
@@ -510,7 +551,6 @@ async function init() {
     }
   });
 
-  // Custom Layer Importer Modal (<dialog closedby="any"> + Safari fallback)
   bindLightDismissFallback(dom.importDialog);
   dom.importBtn.addEventListener('click', () => dom.importDialog.showModal());
   dom.closeImportBtn.addEventListener('click', () => dom.importDialog.close());
@@ -525,32 +565,44 @@ async function init() {
     if (!bgFile || !chFile || !uiFile) return;
 
     const name = document.getElementById('inputCardName').value.trim() || 'Custom Card';
+    const meta = {
+      id: 'local-' + Date.now(),
+      nameZh: name,
+      nameEn: name,
+      setZh: '本地卡册 · 100% 离线保存',
+      setEn: 'Local Binder · Stored Offline',
+      rarity: 'CUSTOM',
+      defaultFinish: settings.finishId,
+      defaultDepth: 1.45,
+      defaultGlow: 0.95,
+      defaultSlab: settings.slabMode,
+    };
+
+    await saveLocalCard(meta, {
+      bg: bgFile,
+      character: chFile,
+      ui: uiFile,
+      structure: stFile || null,
+    });
+
     const bgUrl = URL.createObjectURL(bgFile);
     const chUrl = URL.createObjectURL(chFile);
     const uiUrl = URL.createObjectURL(uiFile);
     const stUrl = stFile ? URL.createObjectURL(stFile) : null;
 
     const customCard = {
-      id: 'custom-' + Date.now(),
-      nameZh: name,
-      nameEn: name,
-      setZh: '自定义导入 · Nano Banana 3 图层',
-      setEn: 'Custom Import · Nano Banana 3 Layers',
-      rarity: 'CUSTOM',
-      defaultFinish: settings.finishId,
-      defaultDepth: 1.45,
-      defaultGlow: 0.9,
-      defaultSlab: false,
+      ...meta,
+      isUserSaved: true,
       layers: { bg: bgUrl, character: chUrl, ui: uiUrl, structure: stUrl },
       thumb: bgUrl,
     };
     cards.unshift(customCard);
     dom.importDialog.close();
     dom.importForm.reset();
+    dom.statusToast.textContent = t('savedLocal');
     await selectCard(customCard);
   });
 
-  // Efficient background processing: pause RAF offscreen or when tab hidden
   function setVisible(v) {
     visible = v && !document.hidden;
     if (visible) wake();
@@ -567,7 +619,6 @@ async function init() {
   }
   document.addEventListener('visibilitychange', () => setVisible(!document.hidden));
 
-  // Deterministic QA hook for automated Playwright inspection
   window.__prismQA = async ({ cardId, finish, depth, glow, slab, explode, rx = 0, ry = 0 }) => {
     if (cardId) {
       const c = cards.find((x) => x.id === cardId);
@@ -582,9 +633,12 @@ async function init() {
       settings.glow = glow;
       dom.glowSlider.value = String(glow);
     }
-    if (typeof slab === 'boolean') {
-      settings.slab = slab;
-      dom.cardRig.classList.toggle('has-slab', slab);
+    if (typeof slab === 'string') {
+      settings.slabMode = slab;
+      applySlabClasses();
+    } else if (typeof slab === 'boolean') {
+      settings.slabMode = slab ? 'red' : 'none';
+      applySlabClasses();
     }
     if (typeof explode === 'number') {
       settings.explodeTarget = explode;

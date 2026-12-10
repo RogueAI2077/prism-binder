@@ -1,20 +1,98 @@
 /**
- * PrismBinder Public Card Catalog (MIT License)
- * ---------------------------------------------
- * All cards listed here are 100% original, copyright-clean demonstration works
- * shipped with PrismBinder. Optional local private decks can be placed in
- * `assets/local-cards.json` (git-ignored) and are auto-loaded when present.
+ * PrismBinder Public Card Catalog v1.1 (MIT License)
+ * --------------------------------------------------
+ * All 6 cards listed here are 100% original, copyright-clean demonstration works
+ * covering Sports Cards (Cracked Ice, Superfractor 1/1), Manga Rare, and TCG finishes.
+ * User-imported cards stay 100% local in browser IndexedDB or git-ignored `assets/local-cards.json`.
  */
 
 export const CARD_BACK_DEFAULT = './assets/card-back-prism.webp';
 
 export const BUILTIN_CARDS = [
   {
+    id: 'hyper-dunk-09',
+    nameZh: '超能暴扣 #09',
+    nameEn: 'Hyper Dunk #09',
+    setZh: '球星卡演示 · Cracked Ice 碎冰折',
+    setEn: 'Sports Demo · Cracked Ice Refractor',
+    rarity: '01/10',
+    gradeLabel: {
+      topLeft: '2026 PRISM SPORTS',
+      subLeft: 'KAI VANCE - CRACKED ICE',
+      topRight: '#09',
+      grade: 'PRISM 10',
+      cert: 'PB-SP-0009',
+    },
+    defaultFinish: 'cracked_ice',
+    defaultDepth: 1.55,
+    defaultGlow: 0.68,
+    defaultSlab: 'black-gold',
+    layers: {
+      bg: './assets/cards/hyper-dunk-09/bg.webp',
+      character: './assets/cards/hyper-dunk-09/character.webp',
+      ui: './assets/cards/hyper-dunk-09/ui.webp',
+      structure: './assets/cards/hyper-dunk-09/structure.webp',
+    },
+    thumb: './assets/cards/hyper-dunk-09/thumb.webp',
+  },
+  {
+    id: 'golden-striker-10',
+    nameZh: '黄金倒钩 1/1',
+    nameEn: 'Golden Striker 1/1',
+    setZh: '球星卡演示 · Superfractor 螺旋金折',
+    setEn: 'Sports Demo · 1/1 Superfractor Gold',
+    rarity: '1 OF 1',
+    gradeLabel: {
+      topLeft: '2026 PRISM SPORTS',
+      subLeft: 'LEO VALEN - SUPERFRACTOR',
+      topRight: '1/1',
+      grade: 'BLACK 10',
+      cert: 'PB-SP-0010',
+    },
+    defaultFinish: 'superfractor',
+    defaultDepth: 1.5,
+    defaultGlow: 1.35,
+    defaultSlab: 'black-gold',
+    layers: {
+      bg: './assets/cards/golden-striker-10/bg.webp',
+      character: './assets/cards/golden-striker-10/character.webp',
+      ui: './assets/cards/golden-striker-10/ui.webp',
+      structure: './assets/cards/golden-striker-10/structure.webp',
+    },
+    thumb: './assets/cards/golden-striker-10/thumb.webp',
+  },
+  {
+    id: 'captain-nova',
+    nameZh: '星海船长 SEC',
+    nameEn: 'Captain Nova SEC',
+    setZh: '漫画卡演示 · 银金浮雕 + 黑白漫格',
+    setEn: 'Manga Demo · Silver Halftone + Gold Rim',
+    rarity: 'MANGA',
+    gradeLabel: {
+      topLeft: '2026 PRISM MANGA',
+      subLeft: 'CAPTAIN NOVA - SEC RARE',
+      topRight: '#006',
+      grade: 'PRISM 10',
+      cert: 'PB-MG-0006',
+    },
+    defaultFinish: 'manga',
+    defaultDepth: 1.5,
+    defaultGlow: 1.3,
+    defaultSlab: 'none',
+    layers: {
+      bg: './assets/cards/captain-nova/bg.webp',
+      character: './assets/cards/captain-nova/character.webp',
+      ui: './assets/cards/captain-nova/ui.webp',
+      structure: './assets/cards/captain-nova/structure.webp',
+    },
+    thumb: './assets/cards/captain-nova/thumb.webp',
+  },
+  {
     id: 'kitsune-eclipse',
     nameZh: '赤月九尾 · 001',
     nameEn: 'Kitsune Eclipse',
-    setZh: 'PrismBinder 原创演示卡 · SAR 压纹',
-    setEn: 'PrismBinder Original · SAR Etched Relief',
+    setZh: 'TCG 演示 · SAR 同心指纹压纹',
+    setEn: 'TCG Demo · SAR Etched Relief',
     rarity: 'SAR',
     gradeLabel: {
       topLeft: '2026 PRISM BINDER',
@@ -26,7 +104,7 @@ export const BUILTIN_CARDS = [
     defaultFinish: 'sar',
     defaultDepth: 1.45,
     defaultGlow: 1.25,
-    defaultSlab: false,
+    defaultSlab: 'none',
     layers: {
       bg: './assets/cards/kitsune-eclipse/bg.webp',
       character: './assets/cards/kitsune-eclipse/character.webp',
@@ -39,8 +117,8 @@ export const BUILTIN_CARDS = [
     id: 'astral-leviathan',
     nameZh: '星界幻龙 · 002',
     nameEn: 'Astral Leviathan',
-    setZh: 'PrismBinder 原创演示卡 · 水晶碎钻',
-    setEn: 'PrismBinder Original · Voronoi Crystal',
+    setZh: 'TCG 演示 · Voronoi 水晶碎钻',
+    setEn: 'TCG Demo · Voronoi Crystal',
     rarity: 'MYTHIC',
     gradeLabel: {
       topLeft: '2026 PRISM BINDER',
@@ -52,7 +130,7 @@ export const BUILTIN_CARDS = [
     defaultFinish: 'crystal',
     defaultDepth: 1.55,
     defaultGlow: 1.15,
-    defaultSlab: false,
+    defaultSlab: 'none',
     layers: {
       bg: './assets/cards/astral-leviathan/bg.webp',
       character: './assets/cards/astral-leviathan/character.webp',
@@ -65,8 +143,8 @@ export const BUILTIN_CARDS = [
     id: 'solaria-aegis',
     nameZh: '鎏金圣刃 · 003',
     nameEn: 'Solaria Aegis',
-    setZh: 'PrismBinder 原创演示卡 · SP 鎏金',
-    setEn: 'PrismBinder Original · Liquid Gold SP',
+    setZh: 'TCG 演示 · SP 液态鎏金',
+    setEn: 'TCG Demo · Liquid Gold SP',
     rarity: 'SP GOLD',
     gradeLabel: {
       topLeft: '2026 PRISM BINDER',
@@ -78,7 +156,7 @@ export const BUILTIN_CARDS = [
     defaultFinish: 'gold',
     defaultDepth: 1.5,
     defaultGlow: 1.35,
-    defaultSlab: false,
+    defaultSlab: 'none',
     layers: {
       bg: './assets/cards/solaria-aegis/bg.webp',
       character: './assets/cards/solaria-aegis/character.webp',

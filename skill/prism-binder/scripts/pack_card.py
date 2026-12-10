@@ -55,7 +55,11 @@ def derive_structure_map(char_rgba: Image.Image, strength: float = 1.45) -> Imag
         )
         return np.hypot(gx, gy)
 
-    edges = np.clip((np.maximum(sobel(alpha) * 1.15, sobel(lum * alpha) * 0.95) - 0.15) * strength, 0.0, 1.0)
+    # Prioritize outer silhouette rim so richly inked / photographic heroes stay sharp
+    # instead of washing out their face/jersey under HDR bloom.
+    rim = np.clip((sobel(alpha) * 1.35 - 0.14) * strength, 0.0, 1.0)
+    interior = np.clip((sobel(lum * alpha) - 0.45) * (strength * 0.36), 0.0, 0.42)
+    edges = np.maximum(rim, interior)
     mask = np.array(char_rgba.split()[3].filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255.0
     edges *= mask
 
@@ -106,7 +110,7 @@ def main() -> int:
     parser.add_argument('--set-zh', default='Nano Banana 3 拆层卡')
     parser.add_argument('--set-en', default='Nano Banana 3 Layered Card')
     parser.add_argument('--rarity', default='SAR')
-    parser.add_argument('--finish', default='cosmos', choices=['cosmos', 'sar', 'crystal', 'gold', 'contour', 'studio'])
+    parser.add_argument('--finish', default='cosmos', choices=['cosmos', 'sar', 'crystal', 'cracked_ice', 'superfractor', 'manga', 'gold', 'contour', 'studio'])
     parser.add_argument('--bg', required=True, type=pathlib.Path)
     parser.add_argument('--character', required=True, type=pathlib.Path)
     parser.add_argument('--ui', required=True, type=pathlib.Path)
