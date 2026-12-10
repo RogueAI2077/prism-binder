@@ -37,8 +37,18 @@
         <div class="stage-toolbar">
           <span class="stage-pill" id="stagePill">PrismBinder · WebGL HDR</span>
           <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm" id="sigPosBtn" style="display:none;">签名：关</button>
             <button type="button" class="btn btn-sm" id="gyroBtn">开启陀螺仪</button>
             <button type="button" class="btn btn-sm" id="immersiveBtn">沉浸全屏</button>
+          </div>
+        </div>
+
+        <!-- Optional Promotional Artist Signature Overlay (left / right / off) -->
+        <div class="artist-sig-overlay" id="artistSigOverlay" data-pos="off" aria-hidden="true">
+          <img id="artistSigImg" alt="" />
+          <div class="artist-sig-meta">
+            <strong id="artistSigName">NAN XUN</strong>
+            <span id="artistSigSub">CGC Signature Series Artist</span>
           </div>
         </div>
 
@@ -59,8 +69,23 @@
               </div>
             </div>
 
-            <!-- Optional Real Photo Graded Slab Overlay (e.g. CGC Signature Series) -->
+            <!-- Back Face of Procedural Graded Acrylic Slab -->
+            <div class="slab-housing slab-housing-back" aria-hidden="true">
+              <div class="slab-label slab-label-back">
+                <div class="slab-label-left">
+                  <strong>PRISM AUTHENTICATED</strong>
+                  <span>ENCAPSULATED BACK VIEW</span>
+                </div>
+                <div class="slab-label-right">
+                  <strong id="slabBackGrade">PRISM 10</strong>
+                  <span id="slabBackCert">PB-2026</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Real Photo Graded Slab Overlay (Front & Back 2-sided 3D Case) -->
             <img id="customSlabImg" class="custom-slab-img" alt="" aria-hidden="true" />
+            <img id="customSlabBackImg" class="custom-slab-back-img" alt="" aria-hidden="true" />
 
             <div class="card-face-front">
               <canvas id="holoCanvas"></canvas>
@@ -85,7 +110,7 @@
         </div>
 
         <div>
-          <div class="section-label" id="finishLabel">实体卡牌 WebGL HDR 工艺（9 种）</div>
+          <div class="section-label" id="finishLabel">实体卡牌 WebGL HDR 工艺（15 种）</div>
           <div class="finish-grid" id="finishGrid"></div>
         </div>
 
@@ -171,6 +196,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./src/ui/app.js?v=1.5"></script>
+  <script type="module" src="./src/ui/app.js?v=1.6"></script>
 </body>
 </html>

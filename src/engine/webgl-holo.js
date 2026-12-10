@@ -241,6 +241,62 @@ vec3 mangaSilverFoil(vec2 p, vec2 viewDir, float lightBand) {
   return coolSilver * (halftone * 0.28 + diagHatch * lightBand * 0.32 + lightBand * 0.24);
 }
 
+// 10: Kaboom Comic Starburst Radial Rays
+vec3 kaboomStarburst(vec2 p, vec2 viewDir, vec3 spectrum) {
+  vec2 q = (p - vec2(0.5, 0.46)) * vec2(1.0, uAspect);
+  float r = length(q);
+  float a = atan(q.y, q.x);
+  float raysA = pow(0.5 + 0.5 * cos(a * 14.0 + viewDir.x * 3.8 - viewDir.y * 2.2), 4.0);
+  float raysB = pow(0.5 + 0.5 * sin(a * 28.0 - viewDir.x * 5.0 + r * 6.0), 6.0);
+  float ringPulse = 0.5 + 0.5 * sin(r * 26.0 - viewDir.x * 6.0);
+  vec3 colA = mix(vec3(0.45, 0.92, 1.0), spectrum, 0.45);
+  return colA * (raysA * 0.72 + raysB * 0.55) * (0.45 + 0.55 * ringPulse) * smoothstep(0.04, 0.28, r);
+}
+
+// 11: Japanese 151 Master Ball / Poké Ball Reverse Holo Micro-Etching
+vec3 masterballHolo(vec2 p, vec2 viewDir, float lightBand, vec3 spectrum) {
+  vec2 grid = (p + viewDir * 0.03) * vec2(5.0, 7.0);
+  vec2 f = fract(grid) - 0.5;
+  float r = length(f);
+  float outerRing = smoothstep(0.36, 0.33, r) * smoothstep(0.24, 0.27, r);
+  float centerBtn = smoothstep(0.11, 0.08, r) * smoothstep(0.03, 0.055, r);
+  float midBand = smoothstep(0.045, 0.02, abs(f.y)) * step(0.10, r) * step(r, 0.34);
+  float mMark = smoothstep(0.035, 0.015, abs(abs(f.x) - 0.14)) * step(0.10, f.y) * step(f.y, 0.24);
+  float pattern = clamp(outerRing + centerBtn + midBand + mMark * 0.85, 0.0, 1.0);
+  vec3 tint = mix(vec3(0.84, 0.92, 1.0), spectrum, 0.55);
+  return tint * (pattern * (0.35 + 0.85 * lightBand) + lightBand * 0.22);
+}
+
+// 12: Panini Prizm / Topps Chrome Liquid Silver Refractor
+vec3 silverPrizm(vec2 p, vec2 viewDir, float lightBand, vec3 spectrum) {
+  float sweep1 = pow(max(0.0, 1.0 - abs(fract(p.x * 0.55 - p.y * 0.35 + viewDir.x * 1.45 + viewDir.y * 0.85) - 0.5) * 2.0), 2.4);
+  float sweep2 = pow(max(0.0, 1.0 - abs(fract(p.x * 0.95 + p.y * 0.52 - viewDir.x * 1.15) - 0.5) * 2.0), 4.0);
+  float hairline = 0.5 + 0.5 * sin(p.x * 380.0 + viewDir.x * 6.0);
+  vec3 liquidChrome = mix(vec3(0.86, 0.90, 0.96), spectrum * 0.55 + vec3(0.62), 0.46);
+  return liquidChrome * (sweep1 * 0.62 + sweep2 * 0.44 + hairline * sweep1 * 0.16);
+}
+
+// 13: Mojo / Wave Shimmer Metallic Ripple Bars
+vec3 mojoWaveFoil(vec2 p, vec2 viewDir, float lightBand, vec3 spectrum) {
+  float waveA = 0.5 + 0.5 * sin(p.y * 78.0 + sin(p.x * 22.0 + viewDir.x * 3.5) * 2.4 - viewDir.y * 6.5);
+  float waveB = 0.5 + 0.5 * sin(p.x * 62.0 + cos(p.y * 18.0 - viewDir.y * 3.2) * 2.1 + viewDir.x * 5.8);
+  float ridge = pow(waveA * 0.65 + waveB * 0.35, 3.0);
+  vec3 tint = mix(vec3(0.55, 0.92, 1.0), spectrum, 0.50);
+  return tint * ridge * (0.45 + 0.95 * lightBand);
+}
+
+// 14: Disco Prizm / Dragon Scale Diamond Facet Sparkles
+vec3 discoScales(vec2 p, vec2 viewDir, vec3 spectrum) {
+  vec2 g = p * vec2(18.0, 25.0);
+  vec2 id = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float diamond = 1.0 - smoothstep(0.28, 0.48, abs(f.x) + abs(f.y));
+  vec2 rnd = hash22(id + 9.1);
+  float flash = pow(max(0.0, cos(rnd.x * 6.283 + viewDir.x * 6.5 + viewDir.y * 5.0)), 4.5);
+  vec3 col = mix(vec3(0.82, 0.95, 1.0), spectrum, 0.52);
+  return col * diamond * (0.16 + 1.35 * flash);
+}
+
 // True 3D pinhole projection relative to the card surface plane (z = 0):
 // z > 0: floats IN FRONT of the card (shifts WITH CSS rotateX/Y tilt + slight perspective magnification)
 // z < 0: recessed BEHIND the card window (shifts OPPOSITE to tilt, deeper inside the frame)
@@ -282,7 +338,7 @@ void main() {
   float zUi     = (uDepth >= 0.0 ?   0.0                      :  (0.014 * min(recess, 1.8))) * motionDamp;
   float zFore   = (uDepth >= 0.0 ?  (0.032 * popOut)          : -(0.026 + 0.022 * recess)) * motionDamp;
   float zChar   = (uDepth >= 0.0 ?  (0.068 * popOut)          : -(0.014 + 0.018 * recess)) * motionDamp;
-  float zAccent = (uDepth >= 0.0 ?  (0.102 * popOut)          :  (0.028 * min(recess, 1.8))) * motionDamp;
+  float zAccent = (uDepth >= 0.0 ?  (0.034 * popOut)          :  (0.024 * min(recess, 1.8))) * motionDamp;
 
   // L0 Deep Background (recessed behind card plane; zoomed slightly to avoid border reveal on tilt)
   vec2 bgCardP = p - expBg;
@@ -318,8 +374,8 @@ void main() {
   vec4 chTex = texture2D(uChar, chP);
   chTex.a *= chClip * inBounds(chP);
 
-  // L5 Optional Frontmost Metallic Accent / Artist Gold Signature
-  vec2 accP = projectPlane(p - expAccent, zAccent, uView, 0.42);
+  // L5 Optional Frontmost Metallic Accent / Raised Emblem (e.g. VS logo)
+  vec2 accP = projectPlane(p - expAccent, zAccent, uView, 0.18);
   vec4 accTex = texture2D(uFrontAccent, accP);
   accTex.a *= inBounds(accP);
 
@@ -389,8 +445,31 @@ void main() {
     float crossStar = pow(max(0.0, 1.0 - abs(sc.x) * 16.0), 12.0) * pow(max(0.0, 1.0 - abs(sc.y) * 2.2), 5.0)
                     + pow(max(0.0, 1.0 - abs(sc.y) * 16.0), 12.0) * pow(max(0.0, 1.0 - abs(sc.x) * 2.2), 5.0);
     bgCol += spectrum * (crossStar * step(0.955, sSeed) * lightBand * 0.78 + microGlitter * lightBand * 0.16) * uFoil;
+  } else if (fin < 8.5) {
+    // 8: Studio Acrylic (pure clean reflections)
+  } else if (fin < 9.5) {
+    // 9: Artist Sketch Spot-UV (warm fine-art cotton paper grain + rich background starlight shimmer!)
+    float paperGrain = (hash21(floor(bgCardP * vec2(320.0, 448.0))) - 0.5) * 0.06;
+    bgCol += vec3(paperGrain);
+    bgCol += cosmosHolo(bgCardP, uView, lightBand, spectrum) * 0.76 * uFoil;
+    bgCol += vec3(1.0, 0.94, 0.76) * microGlitter * (0.35 + 0.85 * lightBand) * 0.65 * uFoil;
+  } else if (fin < 10.5) {
+    // 10: Kaboom Comic Starburst
+    bgCol += kaboomStarburst(bgCardP, uView, spectrum) * 0.82 * uFoil;
+    bgCol += vec3(1.0) * microGlitter * lightBand * 0.55 * uFoil;
+  } else if (fin < 11.5) {
+    // 11: Master Ball Reverse Holo
+    bgCol += masterballHolo(bgCardP, uView, lightBand, spectrum) * 0.75 * uFoil;
+  } else if (fin < 12.5) {
+    // 12: Silver Prizm Refractor
+    bgCol += silverPrizm(bgCardP, uView, lightBand, spectrum) * 0.72 * uFoil;
+  } else if (fin < 13.5) {
+    // 13: Mojo Wave Shimmer
+    bgCol += mojoWaveFoil(bgCardP, uView, lightBand, spectrum) * 0.78 * uFoil;
+  } else {
+    // 14: Disco Prizm / Dragon Scales
+    bgCol += discoScales(bgCardP, uView, spectrum) * 0.84 * uFoil;
   }
-  // 8 = Studio Acrylic
 
   vec3 col = vec3(0.0);
   float alpha = 0.0;
@@ -405,6 +484,14 @@ void main() {
     uiCol += superfractorGold(uiP, uView) * 0.34 * uFoil;
   } else if (fin > 5.5 && fin < 6.5) {
     uiCol += mix(vec3(0.92, 0.68, 0.20), vec3(1.0, 0.96, 0.78), lightBand) * lightBand * 0.36 * uFoil;
+  } else if (fin > 10.5 && fin < 11.5) {
+    uiCol += masterballHolo(uiP, uView, lightBand, spectrum) * 0.22 * uFoil;
+  } else if (fin > 11.5 && fin < 12.5) {
+    uiCol += silverPrizm(uiP, uView, lightBand, spectrum) * 0.30 * uFoil;
+  } else if (fin > 12.5 && fin < 13.5) {
+    uiCol += mojoWaveFoil(uiP, uView, lightBand, spectrum) * 0.24 * uFoil;
+  } else if (fin > 13.5) {
+    uiCol += discoScales(uiP, uView, spectrum) * 0.26 * uFoil;
   }
 
   vec3 chCol = chTex.rgb;
@@ -412,13 +499,23 @@ void main() {
   else if (fin > 2.5 && fin < 3.5) chCol += vec3(0.88, 0.96, 1.0) * lightBand * 0.08 * uFoil;
   else if (fin > 3.5 && fin < 4.5) chCol += vec3(1.0, 0.88, 0.45) * lightBand * 0.16 * uFoil;
   else if (fin > 4.5 && fin < 6.5) chCol += vec3(1.0, 0.90, 0.58) * lightBand * 0.12 * uFoil;
+  else if (fin > 8.5 && fin < 9.5) {
+    // Artist Sketch Spot-UV: crisp glossy varnish catchlight specifically on dark hand-inked pen strokes!
+    float chLum = dot(chTex.rgb, vec3(0.299, 0.587, 0.114));
+    float darkInk = smoothstep(0.36, 0.10, chLum);
+    chCol += vec3(0.96, 0.94, 0.88) * darkInk * lightBand * 0.34 * uFoil;
+  } else if (fin > 11.5 && fin < 12.5) {
+    chCol += vec3(0.92, 0.96, 1.0) * lightBand * 0.10 * uFoil;
+  }
 
   vec3 midCol = midTex.rgb;
-  if (fin < 0.5) {
+  if (fin < 0.5 || (fin > 8.5 && fin < 9.5)) {
     // Gentle secondary starlight shimmer peeking across mid-ground foliage
     midCol += cosmosHolo(midCardP + vec2(0.08, -0.05), uView * 0.85, lightBand, spectrum) * 0.28 * uFoil;
   } else if (fin < 1.5) {
     midCol += mix(vec3(0.76, 0.90, 1.0), vec3(1.0, 0.94, 0.80), lightBand) * sarEtchedGrooves(midCardP, uView) * 0.18 * uFoil;
+  } else if (fin > 9.5 && fin < 10.5) {
+    midCol += kaboomStarburst(midCardP, uView, spectrum) * 0.24 * uFoil;
   }
 
   vec3 foreCol = foreTex.rgb;
@@ -428,10 +525,10 @@ void main() {
   foreCol += mix(vec3(1.0, 0.85, 0.30), vec3(1.0, 0.98, 0.82), goldInkSweep) * goldInk * (0.20 + 0.85 * goldInkSweep) * uFoil;
   if (fin < 0.5) foreCol += vec3(0.95, 0.92, 0.80) * lightBand * 0.05 * uFoil;
 
-  // Metallic gold specular sheen for front artist signature / gold accent layer (L5)
+  // Crisp metallic foil sheen for isolated floating front emblems (e.g. electric-blue VS badge)
   vec3 accCol = accTex.rgb;
-  float goldSweep = pow(max(0.0, 1.0 - abs(fract(accP.x * 1.15 - accP.y * 0.75 + uView.x * 1.9 + uView.y * 0.9) - 0.5) * 2.0), 3.2);
-  accCol += mix(vec3(1.0, 0.84, 0.28), vec3(1.0, 0.98, 0.84), goldSweep) * (0.28 + 0.95 * goldSweep) * uFoil;
+  float accSweep = pow(max(0.0, 1.0 - abs(fract(accP.x * 1.3 - accP.y * 0.8 + uView.x * 2.1 + uView.y * 1.0) - 0.5) * 2.0), 3.2);
+  accCol += mix(vec3(0.72, 0.92, 1.0), vec3(1.0, 1.0, 1.0), accSweep) * (0.14 + 0.65 * accSweep) * uFoil;
 
   if (uDepth >= 0.0) {
     col = bgCol * bgTex.a;
@@ -477,7 +574,7 @@ void main() {
 
   float softbox = pow(max(0.0, 1.0 - length((bgCardP - vec2(0.5 + uView.x * 0.55, 0.55 + uView.y * 0.5)) * vec2(1.0, 0.78))), 4.2);
   float diagStreak = pow(max(0.0, 1.0 - abs((bgCardP.x * 0.72 + bgCardP.y * 0.42) - (0.55 - uView.x * 0.35)) * 4.2), 3.0);
-  float glareBoost = (fin > 7.5) ? 0.24 : 0.11;
+  float glareBoost = (fin > 7.5 && fin < 8.5) ? 0.24 : 0.11;
   col += vec3(0.95, 0.98, 1.0) * (softbox * glareBoost + diagStreak * glareBoost * 0.65) * alpha * (1.0 - uExplode * 0.6);
 
   float env = smoothstep(0.04, 0.45, lightBand);
@@ -490,7 +587,13 @@ void main() {
   else if (fin < 5.5) emitTint = vec3(1.0, 0.80, 0.30);                                // Manga Foil gold character rim
   else if (fin < 6.5) emitTint = vec3(1.0, 0.82, 0.34);                                // Liquid Gold SP
   else if (fin < 7.5) emitTint = spectrum * 0.88 + vec3(0.12);                         // Chromatic HDR Contour
-  else emitTint = vec3(0.0);                                                           // Studio
+  else if (fin < 8.5) emitTint = vec3(0.0);                                            // Studio
+  else if (fin < 9.5) emitTint = vec3(1.0, 0.92, 0.68);                                // Sketch Spot-UV warm gold-paper rim
+  else if (fin < 10.5) emitTint = mix(vec3(0.45, 0.92, 1.0), spectrum, 0.45);          // Kaboom Starburst
+  else if (fin < 11.5) emitTint = mix(vec3(0.85, 0.92, 1.0), spectrum, 0.35);          // Master Ball
+  else if (fin < 12.5) emitTint = vec3(0.92, 0.96, 1.0);                               // Silver Prizm
+  else if (fin < 13.5) emitTint = mix(vec3(0.50, 0.94, 1.0), vec3(0.86, 0.78, 1.0), 0.4); // Mojo Wave
+  else emitTint = mix(vec3(0.85, 0.96, 1.0), spectrum, 0.4);                           // Disco Scales
 
   float uiOcclude = (uDepth < 0.0) ? (1.0 - uiTex.a) : 1.0;
   vec3 emission = emitTint * contourLine * (0.22 + 0.95 * env) * uFoil * uGlow * 14.0 * uiOcclude;
@@ -515,15 +618,21 @@ void main() {
 `;
 
 export const FINISH_MODES = [
-  { id: 'cosmos',       index: 0, zh: '星云闪',     en: 'Cosmos Swirl' },
-  { id: 'sar',          index: 1, zh: 'SAR压纹',    en: 'SAR Etched' },
-  { id: 'crystal',      index: 2, zh: '水晶碎钻',   en: 'Crystal Prism' },
-  { id: 'cracked_ice',  index: 3, zh: '碎冰折',     en: 'Cracked Ice' },
-  { id: 'superfractor', index: 4, zh: '螺旋金折',   en: 'Superfractor' },
-  { id: 'manga',        index: 5, zh: '漫画银金',   en: 'Manga Foil' },
-  { id: 'gold',         index: 6, zh: '鎏金浮雕',   en: 'Liquid Gold' },
-  { id: 'contour',      index: 7, zh: '轮廓流光',   en: 'HDR Contour' },
-  { id: 'studio',       index: 8, zh: '棚拍实卡',   en: 'Studio Acrylic' },
+  { id: 'cosmos',       index: 0,  zh: '星云闪',     en: 'Cosmos Swirl' },
+  { id: 'sketch_uv',    index: 9,  zh: '手绘局光',   en: 'Sketch Spot-UV' },
+  { id: 'starburst',    index: 10, zh: '爆裂星芒',   en: 'Kaboom Burst' },
+  { id: 'sar',          index: 1,  zh: 'SAR压纹',    en: 'SAR Etched' },
+  { id: 'masterball',   index: 11, zh: '大师球纹',   en: 'Master Ball' },
+  { id: 'crystal',      index: 2,  zh: '水晶碎钻',   en: 'Crystal Prism' },
+  { id: 'cracked_ice',  index: 3,  zh: '碎冰折',     en: 'Cracked Ice' },
+  { id: 'prizm_silver', index: 12, zh: '银折Prizm',  en: 'Silver Prizm' },
+  { id: 'superfractor', index: 4,  zh: '螺旋金折',   en: 'Superfractor' },
+  { id: 'wave_shimmer', index: 13, zh: '水波浪闪',   en: 'Mojo Wave' },
+  { id: 'dragon_scale', index: 14, zh: '龙鳞碎闪',   en: 'Disco Scales' },
+  { id: 'manga',        index: 5,  zh: '漫画银金',   en: 'Manga Foil' },
+  { id: 'gold',         index: 6,  zh: '鎏金浮雕',   en: 'Liquid Gold' },
+  { id: 'contour',      index: 7,  zh: '轮廓流光',   en: 'HDR Contour' },
+  { id: 'studio',       index: 8,  zh: '棚拍实卡',   en: 'Studio Acrylic' },
 ];
 
 export async function createHoloRenderer(canvas) {
@@ -633,13 +742,19 @@ export async function createHoloRenderer(canvas) {
   let layerTex = [null, null, null, null];
   let extraTex = [null, null, null]; // [midBg, foreBase, frontAccent]
 
-  const loadImage = (src) =>
+  const loadImage = (src, retries = 2) =>
     new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Failed to load layer: ' + src));
-      img.src = src;
+      img.onerror = () => {
+        if (retries > 0) {
+          setTimeout(() => loadImage(src, retries - 1).then(resolve, reject), 120);
+        } else {
+          reject(new Error('Failed to load layer: ' + src));
+        }
+      };
+      img.src = retries < 2 ? `${src}${src.includes('?') ? '&' : '?'}r=${retries}` : src;
     });
 
   function deriveStructureCanvas(charImg) {

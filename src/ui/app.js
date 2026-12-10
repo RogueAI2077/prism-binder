@@ -1,18 +1,18 @@
 import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.5';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.6';
 import { createMotionController } from '../engine/binder-motion.js?v=1.4';
 import { recordShowcaseReel } from '../engine/recorder.js?v=1.4';
 import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
 
 const I18N = {
   zh: {
-    subtitle: 'WebGL HDR 全息电子卡册 · TCG / 漫画卡 / 球星卡 9 种实卡工艺（100% 本地渲染）',
+    subtitle: 'WebGL HDR 全息电子卡册 · TCG / 漫画卡 / 球星卡 15 种实卡工艺（100% 本地渲染）',
     importBtn: '+ 导入我的图层',
     gyroOff: '开启陀螺仪',
     gyroOn: '关闭陀螺仪',
     immersiveEnter: '沉浸全屏',
     immersiveExit: '退出全屏',
-    finishLabel: '实体卡牌 WebGL HDR 工艺（9 种 · 动漫卡 + 球星卡）',
+    finishLabel: '实体卡牌 WebGL HDR 工艺（15 种 · 动漫/手绘/球星卡）',
     playPause: '暂停晃动',
     playStart: '自动晃动',
     explodeOn: '3D 炸开图层',
@@ -48,13 +48,13 @@ const I18N = {
     legend: ['← L0 补全背景', 'L2 卡框文字', 'L1 破框主体', 'L3 HDR 轮廓线 →'],
   },
   en: {
-    subtitle: 'WebGL HDR Holographic Card Binder · 9 Physical TCG & Sports Card Shaders (100% Client-Side)',
+    subtitle: 'WebGL HDR Holographic Card Binder · 15 Physical TCG, Sketch & Sports Shaders (100% Client-Side)',
     importBtn: '+ Import Layers',
     gyroOff: 'Enable Gyro',
     gyroOn: 'Disable Gyro',
     immersiveEnter: 'Immersive',
     immersiveExit: 'Exit Fullscreen',
-    finishLabel: 'Physical TCG & Sports WebGL Finishes (9)',
+    finishLabel: 'Physical TCG, Sketch & Sports WebGL Finishes (15)',
     playPause: 'Pause Sway',
     playStart: 'Auto Sway',
     explodeOn: '3D Explode',
@@ -104,7 +104,8 @@ const settings = {
   depth: 1.5,
   glow: 1.15,
   foil: 1.0,
-  slabMode: 'black-gold', // 'none' | 'red' | 'black-gold'
+  slabMode: 'black-gold', // 'none' | 'red' | 'black-gold' | 'custom'
+  sigPos: 'off',          // 'off' | 'left' | 'right'
   explodeTarget: 0,
   explodeCurrent: 0,
   recording: false,
@@ -118,6 +119,14 @@ const dom = {
   stage: document.getElementById('stageCard'),
   cardRig: document.getElementById('cardRig'),
   customSlabImg: document.getElementById('customSlabImg'),
+  customSlabBackImg: document.getElementById('customSlabBackImg'),
+  sigPosBtn: document.getElementById('sigPosBtn'),
+  artistSigOverlay: document.getElementById('artistSigOverlay'),
+  artistSigImg: document.getElementById('artistSigImg'),
+  artistSigName: document.getElementById('artistSigName'),
+  artistSigSub: document.getElementById('artistSigSub'),
+  slabBackGrade: document.getElementById('slabBackGrade'),
+  slabBackCert: document.getElementById('slabBackCert'),
   canvas: document.getElementById('holoCanvas'),
   backImg: document.getElementById('backImg'),
   stageHint: document.getElementById('stageHint'),
@@ -219,6 +228,13 @@ function updateLabels() {
   dom.cancelImportBtn.textContent = t('importCancel');
   dom.importSubmitBtn.textContent = t('importSubmit');
 
+  if (dom.sigPosBtn && activeCard?.artistSig) {
+    const posText =
+      lang === 'zh'
+        ? { off: '画师签名：关', left: '画师签名：左下', right: '画师签名：右下' }[settings.sigPos]
+        : { off: 'Sig: Off', left: 'Sig: Left', right: 'Sig: Right' }[settings.sigPos];
+    dom.sigPosBtn.textContent = posText;
+  }
   dom.explodeLegend.innerHTML = t('legend')
     .map((chip) => `<span class="legend-tag">${chip}</span>`)
     .join('');
@@ -291,16 +307,32 @@ async function selectCard(card) {
   dom.slabTopRight.textContent = g.topRight || '#001';
   dom.slabGrade.textContent = g.grade || 'PRISM 10';
   dom.slabCert.textContent = g.cert || 'PB-CUSTOM';
+  if (dom.slabBackGrade) dom.slabBackGrade.textContent = g.grade || 'PRISM 10';
+  if (dom.slabBackCert) dom.slabBackCert.textContent = g.cert || 'PB-CUSTOM';
   dom.backImg.src = card.back || CARD_BACK_DEFAULT;
   if (card.slabImage && dom.customSlabImg) {
-    dom.customSlabImg.src = card.slabImage;
     const sg = card.slabGeom || { left: '-15.76%', top: '-45.03%', width: '129.41%', height: '154.22%' };
-    dom.customSlabImg.style.left = sg.left;
-    dom.customSlabImg.style.top = sg.top;
-    dom.customSlabImg.style.width = sg.width;
-    dom.customSlabImg.style.height = sg.height;
-  } else if (dom.customSlabImg) {
-    dom.customSlabImg.removeAttribute('src');
+    dom.customSlabImg.src = card.slabImage;
+    Object.assign(dom.customSlabImg.style, sg);
+    if (dom.customSlabBackImg) {
+      dom.customSlabBackImg.src = card.slabBackImage || card.slabImage;
+      Object.assign(dom.customSlabBackImg.style, sg);
+    }
+  } else {
+    dom.customSlabImg?.removeAttribute('src');
+    dom.customSlabBackImg?.removeAttribute('src');
+  }
+  if (card.artistSig && dom.sigPosBtn && dom.artistSigOverlay) {
+    dom.sigPosBtn.style.display = 'inline-flex';
+    dom.artistSigImg.src = card.artistSig;
+    dom.artistSigName.textContent = card.artistName || 'NAN XUN';
+    dom.artistSigSub.textContent = card.artistSub || 'CGC Signature Series Artist';
+    settings.sigPos = card.defaultSigPos || 'off';
+    dom.artistSigOverlay.dataset.pos = settings.sigPos;
+  } else if (dom.sigPosBtn && dom.artistSigOverlay) {
+    dom.sigPosBtn.style.display = 'none';
+    settings.sigPos = 'off';
+    dom.artistSigOverlay.dataset.pos = 'off';
   }
 
   updateLabels();
@@ -471,6 +503,14 @@ async function init() {
     settings.explodeTarget = settings.explodeTarget > 0.5 ? 0 : 1;
     updateLabels();
     wake();
+  });
+
+  // Toggle optional promotional artist signature placement: off -> left -> right -> off
+  dom.sigPosBtn?.addEventListener('click', () => {
+    const order = ['off', 'left', 'right'];
+    settings.sigPos = order[(order.indexOf(settings.sigPos) + 1) % order.length];
+    if (dom.artistSigOverlay) dom.artistSigOverlay.dataset.pos = settings.sigPos;
+    updateLabels();
   });
 
   // Cycle slab modes (custom real slab cards toggle cleanly: custom <-> none)
