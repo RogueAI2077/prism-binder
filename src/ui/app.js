@@ -1,5 +1,5 @@
 import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js?v=2.1';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=2.2';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=2.10';
 import { createMotionController } from '../engine/binder-motion.js?v=1.4';
 import { recordShowcaseReel, VIDEO_PRESETS } from '../engine/recorder.js?v=2.1';
 import {
@@ -12,17 +12,40 @@ import {
 
 const CURATED_FINISH_IDS = [
   'cosmos',
+  'hyper_burst',
+  'snowflake_holo',
+  'cross_star',
+  'big_sequin',
+  'cat_eye',
+  'frost_lattice',
+  'starburst',
+  'galaxy_holo',
+  'sar',
   'cracked_ice',
-  'superfractor',
-  'brushed_titanium',
-  'liquid_chrome',
-  'mother_of_pearl',
-  'stained_glass',
-  'prism_caustics',
+  'refractor_x',
+];
+
+const MIXER_LAYERS = [
+  { key: 'burst',  zh: '满屏爆闪',   en: 'Hyper Burst',  sizeZh: '大小', sizeEn: 'Size',  orb: 'radial-gradient(circle, #ffffff, #38bdf8, #f472b6)', defInt: 0.85, defScl: 1.0 },
+  { key: 'snow',   zh: '雪花晶闪',   en: 'Snowflakes',   sizeZh: '大小', sizeEn: 'Size',  orb: 'linear-gradient(135deg, #e0f2fe, #7dd3fc, #ffffff)', defInt: 0.80, defScl: 1.0 },
+  { key: 'cross',  zh: '细针十字星', en: 'Cross-Stars',  sizeZh: '大小', sizeEn: 'Size',  orb: 'linear-gradient(135deg, #ffffff, #38bdf8, #f472b6)', defInt: 0.80, defScl: 1.0 },
+  { key: 'cosmos', zh: '星云光斑',   en: 'Cosmos Orbs',  sizeZh: '大小', sizeEn: 'Size',  orb: 'linear-gradient(135deg, #38bdf8, #a78bfa, #fde047)', defInt: 0.75, defScl: 1.0 },
+  { key: 'sequin', zh: '镜面大亮片', en: 'Sequins',      sizeZh: '大小', sizeEn: 'Size',  orb: 'conic-gradient(#fde047, #67e8f9, #f472b6, #ffffff, #fde047)', defInt: 0.75, defScl: 0.85 },
+  { key: 'catEye', zh: '丝绒猫眼',   en: 'Velvet Cat',   sizeZh: '宽窄', sizeEn: 'Width', orb: 'linear-gradient(135deg, #1e293b, #e5b952, #f8fafc, #0f172a)', defInt: 0.70, defScl: 1.0 },
 ];
 
 const FINISH_ORBS = {
   cosmos: 'linear-gradient(135deg, #38bdf8, #a78bfa, #fde047)',
+  hyper_burst: 'radial-gradient(circle, #ffffff, #38bdf8, #f472b6)',
+  snowflake_holo: 'linear-gradient(135deg, #e0f2fe, #7dd3fc, #ffffff)',
+  frost_lattice: 'linear-gradient(135deg, #bae6fd, #e0f2fe, #818cf8)',
+  cross_star: 'linear-gradient(135deg, #ffffff, #38bdf8, #f472b6)',
+  cat_eye: 'linear-gradient(135deg, #1e293b, #e5b952, #f8fafc, #0f172a)',
+  big_sequin: 'conic-gradient(#fde047, #67e8f9, #f472b6, #ffffff, #fde047)',
+  galaxy_holo: 'linear-gradient(135deg, #22d3ee, #c084fc, #facc15)',
+  refractor_x: 'repeating-linear-gradient(45deg, #e2e8f0 0 4px, #64748b 4px 8px)',
+  gold_shimmer: 'linear-gradient(135deg, #f59e0b, #fef08a, #b45309)',
+  cherry_blossom: 'linear-gradient(135deg, #fbcfe8, #f472b6, #fff1f2)',
   sketch_uv: 'linear-gradient(135deg, #f6f1e3, #c4b596)',
   starburst: 'linear-gradient(135deg, #38bdf8, #f472b6, #fde047)',
   sar: 'linear-gradient(135deg, #cbd5e1, #94a3b8, #f8fafc)',
@@ -52,6 +75,7 @@ const I18N = {
   zh: {
     subtitle: '2.5D / 3D 空间藏品展馆与私人卡册',
     importBtn: '+ 导入作品',
+    showcaseBtn: '空间大屏 ↗',
     deployBtn: '部署 & Skill',
     themeDark: '黑底',
     themeLight: '白底',
@@ -59,11 +83,17 @@ const I18N = {
     gyroOn: '关陀螺仪',
     immersiveEnter: '全屏',
     immersiveExit: '退出全屏',
+    tabVault: '卡册选卡',
     tabFinishes: '材质工艺',
     tabFraming: '装裱景深',
     tabExport: '导出视频',
-    fcatCurated: '精选 8',
-    fcatAll: '全部 24',
+    depthModeLabel: '景深边界模式',
+    modeGlassTitle: '卡框内景深（防溢出）',
+    modeGlassSub: '全图卡推荐 · 严密裁切卡边',
+    modePopTitle: '破框立体浮出',
+    modePopSub: '手绘/异形主体破出边框',
+    fcatCurated: '精选 12',
+    fcatAll: '全部 34',
     fcatTcg: '卡艺',
     fcatMetal: '金属',
     fcatArt: '跨界',
@@ -95,6 +125,11 @@ const I18N = {
     depthLabel: '立体景深（负值凹陷 / 正值破框）',
     glowLabel: 'HDR 轮廓流光',
     foilLabel: '工艺反光强度',
+    layerOpTitle: '抠出图层透明度',
+    layerOpResetBtn: '重置',
+    opCharLabel: '主体层（>100% 加实）',
+    opMidLabel: '中景 / 云环层',
+    opAccLabel: '前景光效 / 签名',
     binderTitle: '收藏室与私人卡册',
     searchPh: '搜索作品或工艺…',
     exportVaultBtn: '导出备份',
@@ -111,7 +146,7 @@ const I18N = {
     importDesc: '所有图片 100% 存储在你当前浏览器的本地 IndexedDB，绝不上传服务器，刷新不丢失且可随时导出 JSON 备份。',
     modeSingle: '单图极速体验（零拆层）',
     modeLayered: '多层专业导入（破框 3D）',
-    hintSingle: '拖进任意单图即可立刻体验 24 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。',
+    hintSingle: '拖进任意单图即可立刻体验 34 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。',
     hintLayered: '上传由本地 ONNX 脚本、OpenAI gpt-image-1、Nano Banana 3 或 FLUX 拆出的透明图层，解锁完整破框视差与 3D 炸开。',
     importSingle: '作品原图 (必选 · 支持 PNG / JPG / WebP)',
     importName: '作品名称',
@@ -143,6 +178,7 @@ const I18N = {
   en: {
     subtitle: '2.5D / 3D Spatial Collectible Gallery & Vault',
     importBtn: '+ Import',
+    showcaseBtn: 'Showcase ↗',
     deployBtn: 'Deploy & Skill',
     themeDark: 'Dark',
     themeLight: 'Light',
@@ -150,11 +186,17 @@ const I18N = {
     gyroOn: 'Gyro On',
     immersiveEnter: 'Fullscreen',
     immersiveExit: 'Exit',
+    tabVault: 'Vault',
     tabFinishes: 'Finishes',
     tabFraming: 'Casing & Depth',
-    tabExport: 'Export Video',
-    fcatCurated: 'Curated 8',
-    fcatAll: 'All 24',
+    tabExport: 'Export',
+    depthModeLabel: 'Parallax Boundary',
+    modeGlassTitle: 'Inside Frame (No Overflow)',
+    modeGlassSub: 'Full-art glass box · crisp edges',
+    modePopTitle: 'Pop-Out Breakout',
+    modePopSub: 'Custom art breaks card edge',
+    fcatCurated: 'Curated 12',
+    fcatAll: 'All 34',
     fcatTcg: 'Cards',
     fcatMetal: 'Metals',
     fcatArt: 'Art',
@@ -186,6 +228,11 @@ const I18N = {
     depthLabel: 'Signed Depth (-Recessed / +Pop-Out)',
     glowLabel: 'HDR Contour Glow',
     foilLabel: 'Foil Reflectance',
+    layerOpTitle: 'Cutout Layer Opacity',
+    layerOpResetBtn: 'Reset',
+    opCharLabel: 'Subject (>100% Solidify)',
+    opMidLabel: 'Mid / Clouds & Rings',
+    opAccLabel: 'Front Accents / Sig',
     binderTitle: 'Spatial Gallery & Personal Vault',
     searchPh: 'Search works or finishes…',
     exportVaultBtn: 'Export JSON',
@@ -202,7 +249,7 @@ const I18N = {
     importDesc: 'All files stay 100% inside your local browser IndexedDB — never uploaded, persisted across reloads, exportable as JSON.',
     modeSingle: 'Quick Single Image (0-API)',
     modeLayered: 'Multi-Layer Pro (3D Breakout)',
-    hintSingle: 'Drop any single image to try all 24 WebGL finishes, 3D Crystal Block & 60fps video instantly; switch to Multi-Layer for pop-out breakout.',
+    hintSingle: 'Drop any single image to try all 34 WebGL finishes, 3D Crystal Block & 60fps video instantly; switch to Multi-Layer for pop-out breakout.',
     hintLayered: 'Upload transparent RGBA layers from our zero-API Local ONNX CLI, OpenAI gpt-image-1, Nano Banana 3, or FLUX for true pop-out parallax.',
     importSingle: 'Source Artwork (Required · PNG / JPG / WebP)',
     importName: 'Title',
@@ -240,6 +287,127 @@ let activeCard = null;
 let renderer = null;
 let motion = null;
 
+const CARD_PREFS_STORAGE_KEY = 'prism-binder-card-prefs-v1';
+
+function createDefaultMix() {
+  return {
+    burst:  { on: false, intensity: 0.85, scale: 1.0 },
+    snow:   { on: false, intensity: 0.80, scale: 1.0 },
+    cross:  { on: false, intensity: 0.80, scale: 1.0 },
+    cosmos: { on: false, intensity: 0.75, scale: 1.0 },
+    sequin: { on: false, intensity: 0.75, scale: 0.85 },
+    catEye: { on: false, intensity: 0.70, scale: 1.0 },
+  };
+}
+
+function cloneMix(src) {
+  const base = createDefaultMix();
+  if (!src || typeof src !== 'object') return base;
+  for (const key of Object.keys(base)) {
+    const it = src[key];
+    if (it && typeof it === 'object') {
+      base[key] = {
+        on: Boolean(it.on),
+        intensity: Number.isFinite(Number(it.intensity)) ? Number(it.intensity) : base[key].intensity,
+        scale: Number.isFinite(Number(it.scale)) ? Number(it.scale) : base[key].scale,
+      };
+    }
+  }
+  return base;
+}
+
+function getDefaultCardState(card) {
+  let slabMode = 'none';
+  if (typeof card?.defaultSlab === 'string') slabMode = card.defaultSlab;
+  else if (card?.defaultSlab) slabMode = 'red';
+  return {
+    finishId: card?.defaultFinish || 'cosmos',
+    depth: card?.defaultDepth ?? 1.35,
+    glow: card?.defaultGlow ?? 0.65,
+    foil: card?.defaultFoil ?? 1.0,
+    slabMode,
+    sigPos: card?.artistSig ? (card.defaultSigPos || 'off') : 'off',
+    mix: createDefaultMix(),
+    layerAlpha: { char: 1.0, mid: 1.0, accent: 1.0 },
+  };
+}
+
+const cardPrefsMap = new Map();
+
+function loadAllCardPrefs() {
+  try {
+    const raw = localStorage.getItem(CARD_PREFS_STORAGE_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object') return;
+    for (const [id, pref] of Object.entries(obj)) {
+      if (pref && typeof pref === 'object') cardPrefsMap.set(id, pref);
+    }
+  } catch {
+    // Ignore malformed or blocked storage
+  }
+}
+
+let persistTimer = null;
+function flushCardPrefsToStorage() {
+  try {
+    const out = {};
+    for (const [id, pref] of cardPrefsMap.entries()) out[id] = pref;
+    localStorage.setItem(CARD_PREFS_STORAGE_KEY, JSON.stringify(out));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function saveActiveCardPrefs(immediate = false) {
+  if (!activeCard) return;
+  const snapshot = {
+    finishId: settings.finishId,
+    depth: Number(settings.depth),
+    glow: Number(settings.glow),
+    foil: Number(settings.foil),
+    slabMode: settings.slabMode,
+    sigPos: settings.sigPos,
+    mix: cloneMix(settings.mix),
+    layerAlpha: {
+      char: Number(settings.layerAlpha.char),
+      mid: Number(settings.layerAlpha.mid),
+      accent: Number(settings.layerAlpha.accent),
+    },
+  };
+  const wasSaved = cardPrefsMap.has(activeCard.id);
+  cardPrefsMap.set(activeCard.id, snapshot);
+  updateCardPrefUi();
+  if (!wasSaved) renderBinderGrid();
+  if (immediate) {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    flushCardPrefsToStorage();
+  } else {
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      flushCardPrefsToStorage();
+    }, 120);
+  }
+}
+
+function updateCardPrefUi() {
+  const hasSaved = Boolean(activeCard && cardPrefsMap.has(activeCard.id));
+  if (dom.cardPrefStatus) {
+    dom.cardPrefStatus.dataset.saved = String(hasSaved);
+    dom.cardPrefStatus.textContent = hasSaved
+      ? (lang === 'zh' ? '✓ 已独立保存' : '✓ Saved')
+      : (lang === 'zh' ? '每卡独立保存' : 'Per-card save');
+  }
+  if (dom.cardPrefResetBtn) {
+    dom.cardPrefResetBtn.hidden = !hasSaved;
+    dom.cardPrefResetBtn.textContent = lang === 'zh' ? '恢复默认' : 'Reset';
+  }
+}
+
 const settings = {
   theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   finishId: 'brushed_titanium',
@@ -257,6 +425,8 @@ const settings = {
   recDuration: 11,
   recBg: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   recording: false,
+  mix: createDefaultMix(),
+  layerAlpha: { char: 1.0, mid: 1.0, accent: 1.0 },
 };
 
 const dom = {
@@ -264,6 +434,7 @@ const dom = {
   subtitle: document.getElementById('brandSub'),
   langBtn: document.getElementById('langBtn'),
   importBtn: document.getElementById('importBtn'),
+  showcaseBtn: document.getElementById('showcaseBtn'),
   deployBtn: document.getElementById('deployBtn'),
   themeDarkBtn: document.getElementById('themeDarkBtn'),
   themeLightBtn: document.getElementById('themeLightBtn'),
@@ -294,12 +465,30 @@ const dom = {
   cardName: document.getElementById('cardName'),
   cardSet: document.getElementById('cardSet'),
   cardRarity: document.getElementById('cardRarity'),
+  cardPrefStatus: document.getElementById('cardPrefStatus'),
+  cardPrefResetBtn: document.getElementById('cardPrefResetBtn'),
   inspectorTablist: document.getElementById('inspectorTablist'),
+  tabVault: document.getElementById('tabVault'),
   tabFinishes: document.getElementById('tabFinishes'),
   tabFraming: document.getElementById('tabFraming'),
   tabExport: document.getElementById('tabExport'),
+  depthModeLabel: document.getElementById('depthModeLabel'),
+  depthModeRow: document.getElementById('depthModeRow'),
+  modeGlassBtn: document.getElementById('modeGlassBtn'),
+  modePopBtn: document.getElementById('modePopBtn'),
+  modeGlassTitle: document.getElementById('modeGlassTitle'),
+  modeGlassSub: document.getElementById('modeGlassSub'),
+  modePopTitle: document.getElementById('modePopTitle'),
+  modePopSub: document.getElementById('modePopSub'),
   finishCatRow: document.getElementById('finishCatRow'),
   finishGrid: document.getElementById('finishGrid'),
+  mixTitle: document.getElementById('mixTitle'),
+  mixBadge: document.getElementById('mixBadge'),
+  mixHint: document.getElementById('mixHint'),
+  mixPureBtn: document.getElementById('mixPureBtn'),
+  mixRandomBtn: document.getElementById('mixRandomBtn'),
+  mixClearBtn: document.getElementById('mixClearBtn'),
+  foilMixerList: document.getElementById('foilMixerList'),
   casingLabel: document.getElementById('casingLabel'),
   casingGrid: document.getElementById('casingGrid'),
   ratioLabel: document.getElementById('ratioLabel'),
@@ -327,6 +516,20 @@ const dom = {
   depthOut: document.getElementById('depthOut'),
   glowOut: document.getElementById('glowOut'),
   foilOut: document.getElementById('foilOut'),
+  layerOpTitle: document.getElementById('layerOpTitle'),
+  layerOpResetBtn: document.getElementById('layerOpResetBtn'),
+  opCharRow: document.getElementById('opCharRow'),
+  opMidRow: document.getElementById('opMidRow'),
+  opAccRow: document.getElementById('opAccRow'),
+  opCharLabel: document.getElementById('opCharLabel'),
+  opMidLabel: document.getElementById('opMidLabel'),
+  opAccLabel: document.getElementById('opAccLabel'),
+  opCharSlider: document.getElementById('opCharSlider'),
+  opMidSlider: document.getElementById('opMidSlider'),
+  opAccSlider: document.getElementById('opAccSlider'),
+  opCharOut: document.getElementById('opCharOut'),
+  opMidOut: document.getElementById('opMidOut'),
+  opAccOut: document.getElementById('opAccOut'),
   binderTitle: document.getElementById('binderTitle'),
   vaultCount: document.getElementById('vaultCount'),
   vaultSearch: document.getElementById('vaultSearch'),
@@ -373,6 +576,8 @@ function applySlabClasses() {
   const isCustom = settings.slabMode === 'custom' && Boolean(activeCard?.slabImage);
   const isCrystal = !isCustom && settings.slabMode === 'crystal';
   const isGraded = !isCustom && !isCrystal && settings.slabMode !== 'none';
+  const isPoster = activeCard?.category === 'poster' || (typeof activeCard?.cornerRadius === 'number' && activeCard.cornerRadius < 0.01);
+  dom.cardRig.classList.toggle('is-poster', isPoster);
   dom.cardRig.classList.toggle('has-custom-slab', isCustom);
   dom.cardRig.classList.toggle('has-crystal-block', isCrystal);
   dom.cardRig.classList.toggle('has-slab', isGraded);
@@ -468,6 +673,7 @@ function renderVideoPresets() {
 function updateLabels() {
   dom.subtitle.textContent = t('subtitle');
   dom.importBtn.textContent = t('importBtn');
+  if (dom.showcaseBtn) dom.showcaseBtn.textContent = t('showcaseBtn');
   dom.deployBtn.textContent = t('deployBtn');
   if (dom.themeDarkBtn) dom.themeDarkBtn.textContent = t('themeDark');
   if (dom.themeLightBtn) dom.themeLightBtn.textContent = t('themeLight');
@@ -477,9 +683,15 @@ function updateLabels() {
     ? t('immersiveExit')
     : t('immersiveEnter');
 
+  if (dom.tabVault) dom.tabVault.textContent = t('tabVault');
   dom.tabFinishes.textContent = t('tabFinishes');
   dom.tabFraming.textContent = t('tabFraming');
   dom.tabExport.textContent = t('tabExport');
+  if (dom.depthModeLabel) dom.depthModeLabel.textContent = t('depthModeLabel');
+  if (dom.modeGlassTitle) dom.modeGlassTitle.textContent = t('modeGlassTitle');
+  if (dom.modeGlassSub) dom.modeGlassSub.textContent = t('modeGlassSub');
+  if (dom.modePopTitle) dom.modePopTitle.textContent = t('modePopTitle');
+  if (dom.modePopSub) dom.modePopSub.textContent = t('modePopSub');
   dom.casingLabel.textContent = t('casingLabel');
   dom.ratioLabel.textContent = t('ratioLabel');
   dom.durLabel.textContent = t('durLabel');
@@ -497,6 +709,11 @@ function updateLabels() {
   dom.depthLabel.textContent = t('depthLabel');
   dom.glowLabel.textContent = t('glowLabel');
   dom.foilLabel.textContent = t('foilLabel');
+  if (dom.layerOpTitle) dom.layerOpTitle.textContent = t('layerOpTitle');
+  if (dom.layerOpResetBtn) dom.layerOpResetBtn.textContent = t('layerOpResetBtn');
+  if (dom.opCharLabel) dom.opCharLabel.textContent = t('opCharLabel');
+  if (dom.opMidLabel) dom.opMidLabel.textContent = t('opMidLabel');
+  if (dom.opAccLabel) dom.opAccLabel.textContent = t('opAccLabel');
 
   dom.binderTitle.textContent = t('binderTitle');
   dom.vaultSearch.placeholder = t('searchPh');
@@ -552,19 +769,100 @@ function updateLabels() {
     .join('');
 
   renderFinishes();
+  renderFoilMixer();
   renderCasings();
   renderVideoPresets();
+  updateCardPrefUi();
 
   if (activeCard) {
     dom.cardName.textContent = lang === 'zh' ? activeCard.nameZh : activeCard.nameEn;
     dom.cardSet.textContent = lang === 'zh' ? activeCard.setZh : activeCard.setEn;
     dom.cardRarity.textContent = activeCard.rarity;
     const fObj = FINISH_MODES.find((f) => f.id === settings.finishId) || FINISH_MODES[0];
+    const mixCount = Object.values(settings.mix).filter((m) => m.on && m.intensity > 0.01).length;
+    const mixSuffix = mixCount > 0 ? (lang === 'zh' ? ` + ${mixCount}层混闪` : ` + ${mixCount} Mix`) : '';
     dom.stagePill.textContent = `${lang === 'zh' ? activeCard.nameZh : activeCard.nameEn} · ${
       lang === 'zh' ? fObj.zh : fObj.en
-    }`;
+    }${mixSuffix}`;
   }
   renderBinderGrid();
+}
+
+function buildMixUniforms() {
+  const m = settings.mix;
+  return {
+    burstInt:  m.burst.on  ? m.burst.intensity  : 0,
+    snowInt:   m.snow.on   ? m.snow.intensity   : 0,
+    crossInt:  m.cross.on  ? m.cross.intensity  : 0,
+    cosmosInt: m.cosmos.on ? m.cosmos.intensity : 0,
+    catEyeInt: m.catEye.on ? m.catEye.intensity : 0,
+    sequinInt: m.sequin.on ? m.sequin.intensity : 0,
+    burstScl:  m.burst.scale,
+    snowScl:   m.snow.scale,
+    crossScl:  m.cross.scale,
+    cosmosScl: m.cosmos.scale,
+    catEyeScl: m.catEye.scale,
+    sequinScl: m.sequin.scale,
+  };
+}
+
+function updateMixHeader() {
+  const activeCount = Object.values(settings.mix).filter((m) => m.on && m.intensity > 0.01).length;
+  if (dom.mixTitle) dom.mixTitle.textContent = lang === 'zh' ? '自由混闪叠加' : 'Custom Foil Stacker';
+  if (dom.mixHint) {
+    dom.mixHint.textContent =
+      lang === 'zh'
+        ? '勾选任意多层可自由叠加，并独立调每层的「强度」与「大小」'
+        : 'Stack any layers & tune each Intensity and Scale independently';
+  }
+  if (dom.mixPureBtn) dom.mixPureBtn.textContent = lang === 'zh' ? '纯底叠加' : 'Pure Base';
+  if (dom.mixRandomBtn) dom.mixRandomBtn.textContent = lang === 'zh' ? '随机混搭' : 'Random Mix';
+  if (dom.mixClearBtn) dom.mixClearBtn.textContent = lang === 'zh' ? '清空' : 'Clear';
+  if (dom.mixBadge) {
+    dom.mixBadge.textContent = lang === 'zh' ? `叠加 ${activeCount} 层` : `${activeCount} Active`;
+    dom.mixBadge.dataset.active = String(activeCount > 0);
+  }
+  if (activeCard && dom.stagePill) {
+    const fObj = FINISH_MODES.find((f) => f.id === settings.finishId) || FINISH_MODES[0];
+    const mixSuffix = activeCount > 0 ? (lang === 'zh' ? ` + ${activeCount}层混闪` : ` + ${activeCount} Mix`) : '';
+    dom.stagePill.textContent = `${lang === 'zh' ? activeCard.nameZh : activeCard.nameEn} · ${
+      lang === 'zh' ? fObj.zh : fObj.en
+    }${mixSuffix}`;
+  }
+}
+
+function renderFoilMixer() {
+  if (!dom.foilMixerList) return;
+  updateMixHeader();
+  dom.foilMixerList.innerHTML = MIXER_LAYERS.map((layer) => {
+    const st = settings.mix[layer.key];
+    const lbl = lang === 'zh' ? layer.zh : layer.en;
+    const intLbl = lang === 'zh' ? '强度' : 'Int';
+    const sclLbl = lang === 'zh' ? layer.sizeZh : layer.sizeEn;
+    const pct = Math.round(st.intensity * 100);
+    const sclTxt = `${st.scale.toFixed(2)}×`;
+    return `
+      <div class="mixer-row" data-mix-key="${layer.key}" data-on="${st.on ? 'true' : 'false'}">
+        <div class="mixer-row-head">
+          <button type="button" class="mixer-toggle" data-mix-toggle="${layer.key}">
+            <span class="mixer-check" aria-hidden="true">✓</span>
+            <span class="mixer-orb" style="background:${layer.orb}" aria-hidden="true"></span>
+            <span>${lbl}</span>
+          </button>
+          <span class="mixer-state-pill" data-mix-state="${layer.key}">${st.on ? `${pct}% · ${sclTxt}` : (lang === 'zh' ? '未开启' : 'Off')}</span>
+        </div>
+        <div class="mixer-sliders">
+          <label class="mixer-mini">
+            <div class="mixer-mini-head"><span>${intLbl}</span><output data-mix-int-out="${layer.key}">${pct}%</output></div>
+            <input type="range" min="0" max="1.5" step="0.05" value="${st.intensity.toFixed(2)}" data-mix-int="${layer.key}" />
+          </label>
+          <label class="mixer-mini">
+            <div class="mixer-mini-head"><span>${sclLbl}</span><output data-mix-scl-out="${layer.key}">${sclTxt}</output></div>
+            <input type="range" min="0.4" max="2.2" step="0.05" value="${st.scale.toFixed(2)}" data-mix-scl="${layer.key}" />
+          </label>
+        </div>
+      </div>`;
+  }).join('');
 }
 
 function getFilteredCards() {
@@ -610,6 +908,7 @@ function renderBinderGrid() {
         }
         <div class="binder-thumb">
           ${c.isUserSaved || c.isLocalDisk ? `<span class="binder-tag-local">${t('localTag')}</span>` : ''}
+          ${cardPrefsMap.has(c.id) ? `<span class="binder-tag-tuned" title="${lang === 'zh' ? '已保存本卡专属工艺配置' : 'Custom per-card recipe saved'}" aria-hidden="true"></span>` : ''}
           <img src="${c.thumb}" alt="${lang === 'zh' ? c.nameZh : c.nameEn}" loading="lazy" />
         </div>
         <div class="binder-slot-meta">
@@ -623,17 +922,36 @@ function renderBinderGrid() {
 
 async function selectCard(card) {
   activeCard = card;
-  settings.finishId = card.defaultFinish || 'cosmos';
-  settings.depth = card.defaultDepth ?? 1.35;
-  settings.glow = card.defaultGlow ?? 0.65;
-  if (typeof card.defaultSlab === 'string') settings.slabMode = card.defaultSlab;
-  else settings.slabMode = card.defaultSlab ? 'red' : 'none';
+  const def = getDefaultCardState(card);
+  const saved = cardPrefsMap.get(card.id);
+
+  settings.finishId = saved?.finishId ?? def.finishId;
+  settings.depth = Number.isFinite(Number(saved?.depth)) ? Number(saved.depth) : def.depth;
+  settings.glow = Number.isFinite(Number(saved?.glow)) ? Number(saved.glow) : def.glow;
+  settings.foil = Number.isFinite(Number(saved?.foil)) ? Number(saved.foil) : def.foil;
+  settings.slabMode = typeof saved?.slabMode === 'string' ? saved.slabMode : def.slabMode;
+  if (settings.slabMode === 'custom' && !card.slabImage) settings.slabMode = def.slabMode;
+  settings.mix = saved?.mix ? cloneMix(saved.mix) : createDefaultMix();
+  const savedAlpha = saved?.layerAlpha;
+  settings.layerAlpha = savedAlpha
+    ? {
+        char: Number.isFinite(Number(savedAlpha.char)) ? Number(savedAlpha.char) : 1.0,
+        mid: Number.isFinite(Number(savedAlpha.mid)) ? Number(savedAlpha.mid) : 1.0,
+        accent: Number.isFinite(Number(savedAlpha.accent)) ? Number(savedAlpha.accent) : 1.0,
+      }
+    : { char: 1.0, mid: 1.0, accent: 1.0 };
   settings.explodeTarget = 0;
   settings.explodeCurrent = 0;
 
   dom.depthSlider.value = String(settings.depth);
   dom.glowSlider.value = String(settings.glow);
   dom.foilSlider.value = String(settings.foil);
+  if (dom.opCharSlider) dom.opCharSlider.value = String(settings.layerAlpha.char);
+  if (dom.opMidSlider) dom.opMidSlider.value = String(settings.layerAlpha.mid);
+  if (dom.opAccSlider) dom.opAccSlider.value = String(settings.layerAlpha.accent);
+  const ly = card.layers || {};
+  if (dom.opMidRow) dom.opMidRow.hidden = !(ly.midBg || ly.foreBase);
+  if (dom.opAccRow) dom.opAccRow.hidden = !ly.frontAccent;
   syncSliderReadouts();
 
   applySlabClasses();
@@ -665,9 +983,9 @@ async function selectCard(card) {
   if (card.artistSig && dom.sigPosBtn && dom.artistSigOverlay) {
     dom.sigPosBtn.style.display = 'inline-flex';
     dom.artistSigImg.src = card.artistSig;
-    dom.artistSigName.textContent = card.artistName || 'NAN XUN';
+    dom.artistSigName.textContent = card.artistName || 'Featured Artist';
     dom.artistSigSub.textContent = card.artistSub || 'Featured Artist';
-    settings.sigPos = card.defaultSigPos || 'off';
+    settings.sigPos = typeof saved?.sigPos === 'string' ? saved.sigPos : def.sigPos;
     dom.artistSigOverlay.dataset.pos = settings.sigPos;
   } else if (dom.sigPosBtn && dom.artistSigOverlay) {
     dom.sigPosBtn.style.display = 'none';
@@ -686,6 +1004,21 @@ function syncSliderReadouts() {
   dom.depthOut.textContent = (d > 0 ? '+' : '') + d.toFixed(2) + '×';
   dom.glowOut.textContent = Number(settings.glow).toFixed(2) + '×';
   dom.foilOut.textContent = Math.round(Number(settings.foil) * 100) + '%';
+  if (dom.opCharOut) dom.opCharOut.textContent = Math.round(settings.layerAlpha.char * 100) + '%';
+  if (dom.opMidOut) dom.opMidOut.textContent = Math.round(settings.layerAlpha.mid * 100) + '%';
+  if (dom.opAccOut) dom.opAccOut.textContent = Math.round(settings.layerAlpha.accent * 100) + '%';
+  if (dom.layerOpResetBtn) {
+    const mod =
+      Math.abs(settings.layerAlpha.char - 1) > 0.01 ||
+      Math.abs(settings.layerAlpha.mid - 1) > 0.01 ||
+      Math.abs(settings.layerAlpha.accent - 1) > 0.01;
+    dom.layerOpResetBtn.style.opacity = mod ? '1' : '0.45';
+  }
+  if (dom.modeGlassBtn && dom.modePopBtn) {
+    const isGlass = d <= 0;
+    dom.modeGlassBtn.dataset.active = String(isGlass);
+    dom.modePopBtn.dataset.active = String(!isGlass);
+  }
 }
 
 let rafId = null;
@@ -720,6 +1053,12 @@ function paint(rx, ry, frontVisible) {
       finishIndex: getFinishIndex(settings.finishId),
       explode: settings.explodeCurrent,
       midOverUi: Boolean(activeCard?.midOverUi),
+      heroMetalOver: Boolean(activeCard?.heroMetalOver),
+      cornerRadius: typeof activeCard?.cornerRadius === 'number'
+        ? activeCard.cornerRadius
+        : (activeCard?.category === 'poster' ? 0.001 : 0.044),
+      mix: buildMixUniforms(),
+      layerAlpha: [settings.layerAlpha.char, settings.layerAlpha.mid, settings.layerAlpha.accent],
     });
     dirty = false;
     lastRx = rx;
@@ -811,6 +1150,7 @@ async function init() {
   });
 
   initTabs();
+  loadAllCardPrefs();
   applyTheme(settings.theme);
 
   dom.themeDarkBtn?.addEventListener('click', () => {
@@ -860,13 +1200,126 @@ async function init() {
     renderFinishes();
   });
 
+  // Reset current card's saved per-card recipe back to factory defaults
+  dom.cardPrefResetBtn?.addEventListener('click', async () => {
+    if (!activeCard) return;
+    cardPrefsMap.delete(activeCard.id);
+    flushCardPrefsToStorage();
+    await selectCard(activeCard);
+    dom.statusToast.textContent =
+      lang === 'zh' ? '已恢复当前卡片默认效果配置' : 'Restored default settings for this card';
+  });
+
   // Finish selection
   dom.finishGrid.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-finish]');
     if (!btn) return;
     settings.finishId = btn.dataset.finish;
+    saveActiveCardPrefs(true);
     dirty = true;
     updateLabels();
+    wake();
+  });
+
+  // Custom Free Stackable Foil Mixer interactions (Toggle + Live Intensity & Scale sliders!)
+  dom.foilMixerList?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mix-toggle]');
+    if (!btn) return;
+    const key = btn.dataset.mixToggle;
+    const st = settings.mix[key];
+    if (!st) return;
+    st.on = !st.on;
+    if (st.on && st.intensity < 0.05) st.intensity = 0.75;
+    saveActiveCardPrefs(true);
+    dirty = true;
+    renderFoilMixer();
+    wake();
+  });
+
+  dom.foilMixerList?.addEventListener('input', (e) => {
+    const intKey = e.target.dataset?.mixInt;
+    const sclKey = e.target.dataset?.mixScl;
+    const key = intKey || sclKey;
+    if (!key || !settings.mix[key]) return;
+    const st = settings.mix[key];
+    if (intKey) {
+      st.intensity = Number(e.target.value);
+      st.on = st.intensity > 0.01;
+    } else if (sclKey) {
+      st.scale = Number(e.target.value);
+      if (!st.on) {
+        st.on = true;
+        if (st.intensity < 0.05) st.intensity = 0.75;
+      }
+    }
+    const row = dom.foilMixerList.querySelector(`[data-mix-key="${key}"]`);
+    if (row) row.dataset.on = st.on ? 'true' : 'false';
+    const intOut = dom.foilMixerList.querySelector(`[data-mix-int-out="${key}"]`);
+    const sclOut = dom.foilMixerList.querySelector(`[data-mix-scl-out="${key}"]`);
+    const stOut = dom.foilMixerList.querySelector(`[data-mix-state="${key}"]`);
+    const pct = Math.round(st.intensity * 100);
+    const sclTxt = `${st.scale.toFixed(2)}×`;
+    if (intOut) intOut.textContent = `${pct}%`;
+    if (sclOut) sclOut.textContent = sclTxt;
+    if (stOut) stOut.textContent = st.on ? `${pct}% · ${sclTxt}` : (lang === 'zh' ? '未开启' : 'Off');
+    updateMixHeader();
+    saveActiveCardPrefs(false);
+    dirty = true;
+    wake();
+  });
+
+  dom.mixPureBtn?.addEventListener('click', () => {
+    settings.finishId = 'studio';
+    const anyOn = Object.values(settings.mix).some((m) => m.on && m.intensity > 0.01);
+    if (!anyOn) {
+      settings.mix.burst.on = true;
+      settings.mix.burst.intensity = 0.85;
+      settings.mix.snow.on = true;
+      settings.mix.snow.intensity = 0.75;
+    }
+    saveActiveCardPrefs(true);
+    dirty = true;
+    updateLabels();
+    wake();
+  });
+
+  dom.mixRandomBtn?.addEventListener('click', () => {
+    // Switch to clean pure base and randomly stack 2–3 harmonious collector layers with random intensity & size!
+    settings.finishId = 'studio';
+    const keys = MIXER_LAYERS.map((l) => l.key);
+    keys.forEach((k) => { settings.mix[k].on = false; });
+    const shuffled = [...keys].sort(() => Math.random() - 0.5);
+    const pickCount = 2 + Math.floor(Math.random() * 2); // 2 or 3 layers
+    shuffled.slice(0, pickCount).forEach((k) => {
+      settings.mix[k].on = true;
+      settings.mix[k].intensity = Math.round((0.55 + Math.random() * 0.65) * 20) / 20;
+      settings.mix[k].scale = Math.round((0.65 + Math.random() * 0.85) * 20) / 20;
+    });
+    saveActiveCardPrefs(true);
+    dirty = true;
+    updateLabels();
+    wake();
+  });
+
+  dom.mixClearBtn?.addEventListener('click', () => {
+    Object.values(settings.mix).forEach((m) => { m.on = false; });
+    saveActiveCardPrefs(true);
+    dirty = true;
+    renderFoilMixer();
+    wake();
+  });
+
+  // Depth mode quick switch (Inside Frame Glass Box vs Pop-Out)
+  dom.depthModeRow?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dmode]');
+    if (!btn) return;
+    const isGlass = btn.dataset.dmode === 'glass';
+    const mag = Math.max(1.15, Math.min(2.0, Math.abs(Number(settings.depth)) || 1.55));
+    settings.depth = isGlass ? -mag : mag;
+    dom.depthSlider.value = String(settings.depth);
+    syncSliderReadouts();
+    saveActiveCardPrefs(true);
+    dirty = true;
     wake();
   });
 
@@ -877,6 +1330,7 @@ async function init() {
     settings.slabMode = btn.dataset.casing;
     applySlabClasses();
     renderCasings();
+    saveActiveCardPrefs(true);
     wake();
   });
 
@@ -1009,6 +1463,7 @@ async function init() {
       const cycle = ['off', 'top', 'left', 'right'];
       settings.sigPos = cycle[(cycle.indexOf(settings.sigPos) + 1) % cycle.length];
       if (dom.artistSigOverlay) dom.artistSigOverlay.dataset.pos = settings.sigPos;
+      saveActiveCardPrefs(true);
       updateLabels();
     });
   }
@@ -1043,18 +1498,45 @@ async function init() {
   dom.depthSlider.addEventListener('input', () => {
     settings.depth = Number(dom.depthSlider.value);
     syncSliderReadouts();
+    saveActiveCardPrefs(false);
     dirty = true;
     wake();
   });
   dom.glowSlider.addEventListener('input', () => {
     settings.glow = Number(dom.glowSlider.value);
     syncSliderReadouts();
+    saveActiveCardPrefs(false);
     dirty = true;
     wake();
   });
   dom.foilSlider.addEventListener('input', () => {
     settings.foil = Number(dom.foilSlider.value);
     syncSliderReadouts();
+    saveActiveCardPrefs(false);
+    dirty = true;
+    wake();
+  });
+
+  const bindLayerOp = (el, key) => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      settings.layerAlpha[key] = Number(el.value);
+      syncSliderReadouts();
+      saveActiveCardPrefs(false);
+      dirty = true;
+      wake();
+    });
+  };
+  bindLayerOp(dom.opCharSlider, 'char');
+  bindLayerOp(dom.opMidSlider, 'mid');
+  bindLayerOp(dom.opAccSlider, 'accent');
+  dom.layerOpResetBtn?.addEventListener('click', () => {
+    settings.layerAlpha = { char: 1.0, mid: 1.0, accent: 1.0 };
+    if (dom.opCharSlider) dom.opCharSlider.value = '1';
+    if (dom.opMidSlider) dom.opMidSlider.value = '1';
+    if (dom.opAccSlider) dom.opAccSlider.value = '1';
+    syncSliderReadouts();
+    saveActiveCardPrefs(true);
     dirty = true;
     wake();
   });
@@ -1294,6 +1776,11 @@ async function init() {
     }
   }
   document.addEventListener('visibilitychange', () => setVisible(!document.hidden));
+
+  window.__prismSetPose = (rx, ry) => {
+    dirty = true;
+    motion.setExactPose({ rx, ry, autoPlay: false });
+  };
 
   window.__prismQA = async ({ cardId, finish, depth, glow, slab, explode, theme, rx = 0, ry = 0 }) => {
     if (theme === 'light' || theme === 'dark') {

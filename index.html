@@ -16,7 +16,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./src/ui/styles.css?v=2.2" />
+  <link rel="stylesheet" href="./src/ui/styles.css?v=2.9" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -39,6 +39,7 @@
           <button type="button" class="theme-opt" id="themeDarkBtn" data-theme-val="dark" aria-pressed="true">黑底</button>
           <button type="button" class="theme-opt" id="themeLightBtn" data-theme-val="light" aria-pressed="false">白底</button>
         </div>
+        <a class="btn btn-ghost" id="showcaseBtn" href="./showcase.html">空间大屏 ↗</a>
         <button type="button" class="btn btn-ghost" id="deployBtn">部署 &amp; Skill</button>
         <button type="button" class="btn btn-ghost" id="langBtn">EN</button>
         <button type="button" class="btn btn-primary" id="importBtn">+ 导入作品</button>
@@ -60,7 +61,7 @@
         <div class="artist-sig-overlay" id="artistSigOverlay" data-pos="off" aria-hidden="true">
           <img id="artistSigImg" alt="" />
           <div class="artist-sig-meta">
-            <strong id="artistSigName">NAN XUN</strong>
+            <strong id="artistSigName">FEATURED ARTIST</strong>
             <span id="artistSigSub">Featured Creator</span>
           </div>
         </div>
@@ -145,57 +146,124 @@
         <p class="stage-hint" id="stageHint">悬停或拖动转卡 · 点击翻看背面 · 手机支持陀螺仪</p>
       </section>
 
-      <!-- ==================== RIGHT: CALM CURATED INSPECTOR ==================== -->
-      <aside class="panel" aria-label="材质、装裱与视频导出面板">
+      <!-- ==================== RIGHT: DOCKED STUDIO VAULT & INSPECTOR ==================== -->
+      <aside class="panel" aria-label="右侧卡册选卡、工艺调校与导出面板">
         <div class="card-meta-head">
           <div class="card-meta-copy">
             <h1 id="cardName">PrismBinder</h1>
             <p id="cardSet">WebGL HDR Spatial Collectible</p>
           </div>
-          <span class="rarity-chip" id="cardRarity">VIP PASS</span>
+          <div class="card-meta-right">
+            <span class="rarity-chip" id="cardRarity">VIP PASS</span>
+            <div class="card-pref-bar">
+              <span class="card-pref-status" id="cardPrefStatus" data-saved="false">本卡独立保存</span>
+              <button type="button" class="card-pref-reset" id="cardPrefResetBtn" hidden>恢复默认</button>
+            </div>
+          </div>
         </div>
 
-        <!-- Single-row Accessible Tablist -->
+        <!-- Single-row Accessible Tablist (Vault Pick right at the top!) -->
         <div class="inspector-tabs" role="tablist" id="inspectorTablist" aria-label="控制面板标签">
-          <button type="button" role="tab" class="tab-btn" id="tabFinishes" aria-selected="true" data-panel="panelFinishes">材质工艺</button>
+          <button type="button" role="tab" class="tab-btn" id="tabVault" aria-selected="true" data-panel="panelVault">卡册选卡</button>
+          <button type="button" role="tab" class="tab-btn" id="tabFinishes" aria-selected="false" data-panel="panelFinishes">材质工艺</button>
           <button type="button" role="tab" class="tab-btn" id="tabFraming" aria-selected="false" data-panel="panelFraming">装裱景深</button>
           <button type="button" role="tab" class="tab-btn" id="tabExport" aria-selected="false" data-panel="panelExport">导出视频</button>
         </div>
 
-        <!-- TAB 1: CURATED SWATCHES + 24 FINISHES -->
-        <div class="tab-panel" role="tabpanel" id="panelFinishes" aria-labelledby="tabFinishes">
+        <!-- TAB 0 (DEFAULT): RIGHT-DOCKED CARD VAULT PICKER (ZERO SCROLL!) -->
+        <div class="tab-panel" role="tabpanel" id="panelVault" aria-labelledby="tabVault">
+          <div class="tab-body vault-tab-body">
+            <div class="vault-top-bar">
+              <input type="search" id="vaultSearch" class="search-input" placeholder="搜索卡牌或工艺…" aria-label="搜索作品" />
+              <span class="vault-count" id="vaultCount">8</span>
+            </div>
+
+            <div class="pill-row vault-filter-row" id="vaultFilterRow" role="group" aria-label="藏品分类筛选">
+              <button type="button" class="pill-chip" data-vcat="all" data-active="true">全部</button>
+              <button type="button" class="pill-chip" data-vcat="local">本地私藏</button>
+              <button type="button" class="pill-chip" data-vcat="cards">卡牌</button>
+              <button type="button" class="pill-chip" data-vcat="brand">品牌</button>
+              <button type="button" class="pill-chip" data-vcat="poster">海报</button>
+            </div>
+
+            <div class="binder-grid" id="binderGrid"></div>
+
+            <div class="vault-footer-bar">
+              <span id="binderTitle" class="vault-footer-title">私人卡册</span>
+              <div class="vault-footer-actions">
+                <button type="button" class="btn btn-sm btn-ghost" id="exportVaultBtn">导出备份</button>
+                <label class="btn btn-sm btn-ghost file-btn">
+                  <span id="importVaultLbl">恢复备份</span>
+                  <input type="file" id="importVaultFile" accept="application/json" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1: CURATED SWATCHES + 34 FINISHES + FREE STACKABLE FOIL MIXER -->
+        <div class="tab-panel" role="tabpanel" id="panelFinishes" aria-labelledby="tabFinishes" hidden="until-found">
           <div class="tab-body">
             <div class="pill-row" id="finishCatRow" role="group" aria-label="工艺分类">
-              <button type="button" class="pill-chip" data-fcat="curated" data-active="true">精选 8</button>
+              <button type="button" class="pill-chip" data-fcat="curated" data-active="true">精选 12</button>
               <button type="button" class="pill-chip" data-fcat="tcg">卡艺</button>
               <button type="button" class="pill-chip" data-fcat="metal">金属</button>
               <button type="button" class="pill-chip" data-fcat="art">跨界</button>
-              <button type="button" class="pill-chip" data-fcat="all">全部 24</button>
+              <button type="button" class="pill-chip" data-fcat="all">全部 34</button>
             </div>
             <div class="finish-grid" id="finishGrid"></div>
+
+            <!-- FREE STACKABLE FOIL LAYER MIXER (自由混闪叠加工坊) -->
+            <section class="foil-mixer" id="foilMixerCard" aria-label="自由混闪叠加器">
+              <div class="mixer-head">
+                <div class="mixer-title-wrap">
+                  <strong id="mixTitle">自由混闪叠加</strong>
+                  <span class="mixer-badge" id="mixBadge">叠加 0 层</span>
+                </div>
+                <div class="mixer-actions">
+                  <button type="button" class="mixer-action-btn" id="mixPureBtn" title="切到裸眼纯底，只显示下面勾选的叠加闪层">纯底叠加</button>
+                  <button type="button" class="mixer-action-btn" id="mixRandomBtn">随机混搭</button>
+                  <button type="button" class="mixer-action-btn" id="mixClearBtn">清空</button>
+                </div>
+              </div>
+              <p class="mixer-hint" id="mixHint">勾选任意多层可自由叠加，并独立调每层的「强度」与「大小」</p>
+              <div class="mixer-list" id="foilMixerList"></div>
+            </section>
           </div>
         </div>
 
         <!-- TAB 2: CASING & DEPTH -->
         <div class="tab-panel" role="tabpanel" id="panelFraming" aria-labelledby="tabFraming" hidden="until-found">
           <div class="tab-body">
+            <div class="section-label" id="depthModeLabel">景深边界模式</div>
+            <div class="depth-mode-row" id="depthModeRow" role="group" aria-label="景深模式">
+              <button type="button" class="depth-mode-btn" id="modeGlassBtn" data-dmode="glass" data-active="true">
+                <strong id="modeGlassTitle">卡框内景深（防溢出）</strong>
+                <span id="modeGlassSub">全图卡推荐 · 严密裁切卡边</span>
+              </button>
+              <button type="button" class="depth-mode-btn" id="modePopBtn" data-dmode="pop" data-active="false">
+                <strong id="modePopTitle">破框立体浮出</strong>
+                <span id="modePopSub">手绘/异形主体破出边框</span>
+              </button>
+            </div>
+
             <div class="section-label" id="casingLabel">立体装裱外壳</div>
             <div class="casing-grid" id="casingGrid"></div>
 
             <div class="slider-group">
               <label class="slider-row">
                 <div class="slider-head">
-                  <span id="depthLabel">立体景深（负值凹陷 / 正值破框）</span>
-                  <output id="depthOut" for="depthSlider">+1.35×</output>
+                  <span id="depthLabel">立体景深强度</span>
+                  <output id="depthOut" for="depthSlider">-1.65×</output>
                 </div>
-                <input id="depthSlider" type="range" min="-2.5" max="2.5" step="0.05" value="1.35" />
+                <input id="depthSlider" type="range" min="-2.5" max="2.5" step="0.05" value="-1.65" />
               </label>
               <label class="slider-row">
                 <div class="slider-head">
                   <span id="glowLabel">HDR 轮廓流光</span>
-                  <output id="glowOut" for="glowSlider">0.45×</output>
+                  <output id="glowOut" for="glowSlider">0.15×</output>
                 </div>
-                <input id="glowSlider" type="range" min="0" max="2.5" step="0.05" value="0.45" />
+                <input id="glowSlider" type="range" min="0" max="2.5" step="0.05" value="0.15" />
               </label>
               <label class="slider-row">
                 <div class="slider-head">
@@ -205,6 +273,37 @@
                 <input id="foilSlider" type="range" min="0" max="1.4" step="0.05" value="1.0" />
               </label>
             </div>
+
+            <!-- Compact Cutout Layer Opacity Fine-Tuner -->
+            <section class="layer-opacity-box" id="layerOpacityBox" aria-label="抠出图层透明度">
+              <div class="layer-opacity-head">
+                <span class="section-label" id="layerOpTitle">抠出图层透明度</span>
+                <button type="button" class="mixer-action-btn" id="layerOpResetBtn">重置</button>
+              </div>
+              <div class="layer-opacity-list">
+                <label class="slider-row" id="opCharRow">
+                  <div class="slider-head">
+                    <span id="opCharLabel">主体层</span>
+                    <output id="opCharOut" for="opCharSlider">100%</output>
+                  </div>
+                  <input id="opCharSlider" type="range" min="0" max="1.4" step="0.05" value="1.0" />
+                </label>
+                <label class="slider-row" id="opMidRow">
+                  <div class="slider-head">
+                    <span id="opMidLabel">中景 / 云环层</span>
+                    <output id="opMidOut" for="opMidSlider">100%</output>
+                  </div>
+                  <input id="opMidSlider" type="range" min="0" max="1.5" step="0.05" value="1.0" />
+                </label>
+                <label class="slider-row" id="opAccRow">
+                  <div class="slider-head">
+                    <span id="opAccLabel">前景光效 / 签名</span>
+                    <output id="opAccOut" for="opAccSlider">100%</output>
+                  </div>
+                  <input id="opAccSlider" type="range" min="0" max="1.5" step="0.05" value="1.0" />
+                </label>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -245,34 +344,6 @@
         <div class="status-toast" id="statusToast" aria-live="polite"></div>
       </aside>
     </main>
-
-    <!-- ==================== BOTTOM: PERSONAL SPATIAL VAULT ==================== -->
-    <section class="binder-section" aria-label="私人收藏室与作品库">
-      <div class="binder-header">
-        <div class="binder-title-wrap">
-          <h2 id="binderTitle">收藏室与私人卡册</h2>
-          <span class="vault-count" id="vaultCount">8 件藏品</span>
-        </div>
-        <div class="binder-controls">
-          <input type="search" id="vaultSearch" class="search-input" placeholder="搜索作品或工艺…" aria-label="搜索作品" />
-          <button type="button" class="btn btn-sm btn-ghost" id="exportVaultBtn">导出备份</button>
-          <label class="btn btn-sm btn-ghost file-btn">
-            <span id="importVaultLbl">恢复备份</span>
-            <input type="file" id="importVaultFile" accept="application/json" hidden />
-          </label>
-        </div>
-      </div>
-
-      <div class="pill-row vault-filter-row" id="vaultFilterRow" role="group" aria-label="藏品分类筛选">
-        <button type="button" class="pill-chip" data-vcat="all" data-active="true">全部</button>
-        <button type="button" class="pill-chip" data-vcat="cards">卡牌收藏</button>
-        <button type="button" class="pill-chip" data-vcat="brand">品牌服务卡</button>
-        <button type="button" class="pill-chip" data-vcat="poster">海报艺术</button>
-        <button type="button" class="pill-chip" data-vcat="local">本地私藏</button>
-      </div>
-
-      <div class="binder-grid" id="binderGrid"></div>
-    </section>
   </div>
 
   <!-- ==================== MODAL 1: IMPORT PERSONAL WORK ==================== -->
@@ -324,7 +395,7 @@
           <button type="button" class="pill-chip" data-imode="single" data-active="true" id="modeSingleBtn">单图极速体验（零拆层）</button>
           <button type="button" class="pill-chip" data-imode="layered" data-active="false" id="modeLayeredBtn">多层专业导入（破框 3D）</button>
         </div>
-        <p class="import-mode-hint" id="importModeHint">拖进任意单图即可立刻体验 24 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。</p>
+        <p class="import-mode-hint" id="importModeHint">拖进任意单图即可立刻体验 34 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。</p>
       </div>
 
       <div class="import-grid" id="singleImportGrid">
@@ -418,6 +489,6 @@ python3 -m http.server 8788
     </div>
   </dialog>
 
-  <script type="module" src="./src/ui/app.js?v=2.2"></script>
+  <script type="module" src="./src/ui/app.js?v=2.11"></script>
 </body>
 </html>
