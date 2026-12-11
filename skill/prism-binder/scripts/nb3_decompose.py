@@ -53,7 +53,12 @@ def main() -> int:
     parser.add_argument('--slug', required=True, help='Card slug (e.g. obsidian-phoenix)')
     parser.add_argument('--name-zh', required=True)
     parser.add_argument('--name-en', required=True)
-    parser.add_argument('--finish', default='cosmos', choices=['cosmos', 'sar', 'crystal', 'cracked_ice', 'superfractor', 'manga', 'gold', 'contour', 'studio'])
+    parser.add_argument('--finish', default='cosmos', choices=[
+        'cosmos', 'sketch_uv', 'starburst', 'sar', 'masterball', 'crystal', 'cracked_ice', 'manga',
+        'liquid_chrome', 'brushed_titanium', 'prizm_silver', 'superfractor', 'gold', 'wave_shimmer',
+        'dragon_scale', 'contour', 'mother_of_pearl', 'aurora_silk', 'stained_glass', 'cyber_scan',
+        'velvet_letterpress', 'oil_impasto', 'prism_caustics', 'studio',
+    ])
     parser.add_argument('--rarity', default='SAR')
     parser.add_argument('--size', default='2K', choices=['1K', '2K', '4K'])
     parser.add_argument('--register', action='store_true')

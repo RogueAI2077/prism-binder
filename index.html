@@ -1,11 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PrismBinder · WebGL HDR Holographic Card Binder & Studio</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 4L26 16L16 28L6 16Z' fill='%2338bdf8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./src/ui/styles.css" />
+  <meta name="color-scheme" content="dark light" />
+  <title>PrismBinder · 2.5D/3D Spatial Collectible Studio & Vault</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314161b'/%3E%3Cpath d='M16 4L26 16L16 28L6 16Z' fill='%23e5b952' fill-opacity='0.24' stroke='%23e5b952' stroke-width='2'/%3E%3Cpath d='M16 9.5L21 16L16 22.5L11 16Z' fill='%23f4f1ea'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('prism-binder-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./src/ui/styles.css?v=2.2" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -13,53 +24,65 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L20 12L12 22L4 12L12 2Z" stroke="#fff" stroke-width="2" fill="rgba(255,255,255,0.2)"/>
-            <path d="M12 6.5L16.2 12L12 17.5L7.8 12L12 6.5Z" fill="#fff"/>
+            <path d="M12 2L20 12L12 22L4 12L12 2Z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.16"/>
+            <path d="M12 7L15.8 12L12 17L8.2 12L12 7Z" fill="currentColor"/>
           </svg>
         </div>
-        <div>
-          <div class="brand-title">
-            PrismBinder
-            <span class="brand-badge">WebGL HDR · MIT</span>
-          </div>
-          <div class="brand-sub" id="brandSub">Nano Banana 3 原生拆层 · WebGL HDR 实体卡牌工艺与电子卡册</div>
+        <div class="brand-copy">
+          <div class="brand-title">PrismBinder</div>
+          <div class="brand-sub" id="brandSub">2.5D / 3D 空间藏品展馆与私人卡册</div>
         </div>
       </div>
 
       <div class="nav-actions">
-        <button type="button" class="btn btn-primary" id="importBtn">+ 导入我的图层</button>
-        <button type="button" class="btn" id="langBtn">EN</button>
+        <div class="theme-switch" role="group" aria-label="背景主题切换">
+          <button type="button" class="theme-opt" id="themeDarkBtn" data-theme-val="dark" aria-pressed="true">黑底</button>
+          <button type="button" class="theme-opt" id="themeLightBtn" data-theme-val="light" aria-pressed="false">白底</button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="deployBtn">部署 &amp; Skill</button>
+        <button type="button" class="btn btn-ghost" id="langBtn">EN</button>
+        <button type="button" class="btn btn-primary" id="importBtn">+ 导入作品</button>
       </div>
     </header>
 
     <main class="workspace">
-      <section class="stage-card" id="stageCard" aria-label="WebGL HDR 全息卡牌交互展台">
+      <!-- ==================== LEFT: CALM MUSEUM 3D STAGE ==================== -->
+      <section class="stage-card" id="stageCard" aria-label="WebGL HDR 空间光学交互展台">
         <div class="stage-toolbar">
           <span class="stage-pill" id="stagePill">PrismBinder · WebGL HDR</span>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-sm" id="sigPosBtn" style="display:none;">签名：关</button>
-            <button type="button" class="btn btn-sm" id="gyroBtn">开启陀螺仪</button>
-            <button type="button" class="btn btn-sm" id="immersiveBtn">沉浸全屏</button>
+          <div class="stage-tools-right">
+            <button type="button" class="btn btn-sm btn-glass" id="sigPosBtn" style="display:none;">画师签名：关</button>
+            <button type="button" class="btn btn-sm btn-glass" id="gyroBtn">陀螺仪</button>
+            <button type="button" class="btn btn-sm btn-glass" id="immersiveBtn">全屏</button>
           </div>
         </div>
 
-        <!-- Optional Promotional Artist Signature Overlay (left / right / off) -->
         <div class="artist-sig-overlay" id="artistSigOverlay" data-pos="off" aria-hidden="true">
           <img id="artistSigImg" alt="" />
           <div class="artist-sig-meta">
             <strong id="artistSigName">NAN XUN</strong>
-            <span id="artistSigSub">CGC Signature Series Artist</span>
+            <span id="artistSigSub">Featured Creator</span>
           </div>
         </div>
 
         <div class="scene-3d">
-          <div class="card-rig" id="cardRig" tabindex="0" role="application" aria-label="3D 全息卡片，按方向键旋转、空格或回车翻面">
-            <!-- Toggleable Graded Acrylic Slab Housing -->
+          <div class="card-rig" id="cardRig" tabindex="0" role="application" aria-label="3D 光学藏品，按方向键旋转、空格或回车翻面">
+            <!-- Generic 3D Volumetric Crystal Acrylic Display Block -->
+            <div class="crystal-block-3d" aria-hidden="true">
+              <div class="cb-face cb-front"></div>
+              <div class="cb-face cb-back"></div>
+              <div class="slab-wall slab-wall-left"></div>
+              <div class="slab-wall slab-wall-right"></div>
+              <div class="slab-wall slab-wall-top"></div>
+              <div class="slab-wall slab-wall-bottom"></div>
+            </div>
+
+            <!-- Procedural Collector Graded Slab Housing -->
             <div class="slab-housing" aria-hidden="true">
               <div class="slab-label">
                 <div class="slab-label-left">
                   <strong id="slabTopLeft">2026 PRISM BINDER</strong>
-                  <span id="slabSubLeft">KITSUNE ECLIPSE - ETCHED</span>
+                  <span id="slabSubLeft">SPATIAL ARCHIVE EDITION</span>
                 </div>
                 <div class="slab-label-right">
                   <strong id="slabGrade">PRISM 10</strong>
@@ -67,14 +90,18 @@
                   <span id="slabCert">PB-2026-0001</span>
                 </div>
               </div>
+              <div class="slab-wall slab-wall-left"></div>
+              <div class="slab-wall slab-wall-right"></div>
+              <div class="slab-wall slab-wall-top"></div>
+              <div class="slab-wall slab-wall-bottom"></div>
             </div>
 
-            <!-- Back Face of Procedural Graded Acrylic Slab -->
+            <!-- Back Face of Procedural Graded Slab -->
             <div class="slab-housing slab-housing-back" aria-hidden="true">
               <div class="slab-label slab-label-back">
                 <div class="slab-label-left">
-                  <strong>PRISM AUTHENTICATED</strong>
-                  <span>ENCAPSULATED BACK VIEW</span>
+                  <strong>PRISM ARCHIVE VERIFIED</strong>
+                  <span>OPTICAL ENCAPSULATION</span>
                 </div>
                 <div class="slab-label-right">
                   <strong id="slabBackGrade">PRISM 10</strong>
@@ -83,119 +110,314 @@
               </div>
             </div>
 
-            <!-- Optional Real Photo Graded Slab Overlay (Front & Back 2-sided 3D Case) -->
-            <img id="customSlabImg" class="custom-slab-img" alt="" aria-hidden="true" />
-            <img id="customSlabBackImg" class="custom-slab-back-img" alt="" aria-hidden="true" />
+            <!-- Optional Custom 2K Monolithic Volumetric Slab -->
+            <div id="customSlab3d" class="custom-slab-3d" aria-hidden="true">
+              <img id="customSlabImg" class="custom-slab-img custom-slab-front" alt="" />
+              <img id="customSlabBackImg" class="custom-slab-back-img custom-slab-back" alt="" />
+              <div class="slab-wall slab-wall-left"></div>
+              <div class="slab-wall slab-wall-right"></div>
+              <div class="slab-wall slab-wall-top"></div>
+              <div class="slab-wall slab-wall-bottom"></div>
+            </div>
 
             <div class="card-face-front">
               <canvas id="holoCanvas"></canvas>
             </div>
             <div class="card-face-back">
-              <img id="backImg" alt="PrismBinder 金属星盘卡背" />
+              <img id="backImg" alt="藏品背面展示" />
             </div>
           </div>
         </div>
 
         <div class="explode-legend" id="explodeLegend" data-visible="false" aria-hidden="true"></div>
-        <p class="stage-hint" id="stageHint">悬停或拖动转卡 · 点击翻看卡背 · 手机打开支持陀螺仪</p>
+
+        <!-- Floating Frosted Gallery Stage Dock -->
+        <div class="stage-dock" role="toolbar" aria-label="展台快捷控制">
+          <button type="button" class="dock-btn" id="playBtn">暂停</button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="dock-btn" id="flipBtn">翻面</button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="dock-btn" id="explodeBtn">3D 炸开</button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="dock-btn" id="resetBtn">回正</button>
+        </div>
+
+        <p class="stage-hint" id="stageHint">悬停或拖动转卡 · 点击翻看背面 · 手机支持陀螺仪</p>
       </section>
 
-      <aside class="panel">
+      <!-- ==================== RIGHT: CALM CURATED INSPECTOR ==================== -->
+      <aside class="panel" aria-label="材质、装裱与视频导出面板">
         <div class="card-meta-head">
-          <div>
+          <div class="card-meta-copy">
             <h1 id="cardName">PrismBinder</h1>
-            <p id="cardSet">WebGL HDR Holographic Card</p>
+            <p id="cardSet">WebGL HDR Spatial Collectible</p>
           </div>
-          <span class="rarity-chip" id="cardRarity">MYTHIC</span>
+          <span class="rarity-chip" id="cardRarity">VIP PASS</span>
         </div>
 
-        <div>
-          <div class="section-label" id="finishLabel">实体卡牌 WebGL HDR 工艺（15 种）</div>
-          <div class="finish-grid" id="finishGrid"></div>
+        <!-- Single-row Accessible Tablist -->
+        <div class="inspector-tabs" role="tablist" id="inspectorTablist" aria-label="控制面板标签">
+          <button type="button" role="tab" class="tab-btn" id="tabFinishes" aria-selected="true" data-panel="panelFinishes">材质工艺</button>
+          <button type="button" role="tab" class="tab-btn" id="tabFraming" aria-selected="false" data-panel="panelFraming">装裱景深</button>
+          <button type="button" role="tab" class="tab-btn" id="tabExport" aria-selected="false" data-panel="panelExport">导出视频</button>
         </div>
 
-        <div class="action-grid">
-          <button type="button" class="btn btn-primary" id="playBtn">暂停晃动</button>
-          <button type="button" class="btn" id="explodeBtn">3D 炸开图层</button>
-          <button type="button" class="btn btn-gold" id="slabBtn">切换裸卡</button>
-          <button type="button" class="btn" id="flipBtn">翻看卡背</button>
-          <button type="button" class="btn" id="resetBtn">回正视角</button>
-          <button type="button" class="btn btn-rec" id="recordBtn">录制 60fps 竖屏样片</button>
+        <!-- TAB 1: CURATED SWATCHES + 24 FINISHES -->
+        <div class="tab-panel" role="tabpanel" id="panelFinishes" aria-labelledby="tabFinishes">
+          <div class="tab-body">
+            <div class="pill-row" id="finishCatRow" role="group" aria-label="工艺分类">
+              <button type="button" class="pill-chip" data-fcat="curated" data-active="true">精选 8</button>
+              <button type="button" class="pill-chip" data-fcat="tcg">卡艺</button>
+              <button type="button" class="pill-chip" data-fcat="metal">金属</button>
+              <button type="button" class="pill-chip" data-fcat="art">跨界</button>
+              <button type="button" class="pill-chip" data-fcat="all">全部 24</button>
+            </div>
+            <div class="finish-grid" id="finishGrid"></div>
+          </div>
         </div>
 
-        <div class="slider-group">
-          <label class="slider-row">
-            <div class="slider-head">
-              <span id="depthLabel">立体景深（负值凹陷 / 正值破框）</span>
-              <output id="depthOut" for="depthSlider">+1.45×</output>
+        <!-- TAB 2: CASING & DEPTH -->
+        <div class="tab-panel" role="tabpanel" id="panelFraming" aria-labelledby="tabFraming" hidden="until-found">
+          <div class="tab-body">
+            <div class="section-label" id="casingLabel">立体装裱外壳</div>
+            <div class="casing-grid" id="casingGrid"></div>
+
+            <div class="slider-group">
+              <label class="slider-row">
+                <div class="slider-head">
+                  <span id="depthLabel">立体景深（负值凹陷 / 正值破框）</span>
+                  <output id="depthOut" for="depthSlider">+1.35×</output>
+                </div>
+                <input id="depthSlider" type="range" min="-2.5" max="2.5" step="0.05" value="1.35" />
+              </label>
+              <label class="slider-row">
+                <div class="slider-head">
+                  <span id="glowLabel">HDR 轮廓流光</span>
+                  <output id="glowOut" for="glowSlider">0.45×</output>
+                </div>
+                <input id="glowSlider" type="range" min="0" max="2.5" step="0.05" value="0.45" />
+              </label>
+              <label class="slider-row">
+                <div class="slider-head">
+                  <span id="foilLabel">工艺反光强度</span>
+                  <output id="foilOut" for="foilSlider">100%</output>
+                </div>
+                <input id="foilSlider" type="range" min="0" max="1.4" step="0.05" value="1.0" />
+              </label>
             </div>
-            <input id="depthSlider" type="range" min="-2.5" max="2.5" step="0.05" value="1.45" />
-          </label>
-          <label class="slider-row">
-            <div class="slider-head">
-              <span id="glowLabel">HDR 轮廓流光强度</span>
-              <output id="glowOut" for="glowSlider">0.72×</output>
+          </div>
+        </div>
+
+        <!-- TAB 3: MULTI-SIZE 60FPS VIDEO EXPORT -->
+        <div class="tab-panel" role="tabpanel" id="panelExport" aria-labelledby="tabExport" hidden="until-found">
+          <div class="tab-body">
+            <div class="section-label" id="ratioLabel">输出画幅与分辨率（60fps）</div>
+            <div class="ratio-grid" id="ratioGrid"></div>
+
+            <div class="export-subrow">
+              <div>
+                <div class="section-label" id="durLabel">时长</div>
+                <div class="pill-row" id="durRow">
+                  <button type="button" class="pill-chip" data-dur="7" data-active="false">7s</button>
+                  <button type="button" class="pill-chip" data-dur="11" data-active="true">11s 推荐</button>
+                  <button type="button" class="pill-chip" data-dur="15" data-active="false">15s</button>
+                </div>
+              </div>
+              <div>
+                <div class="section-label" id="recBgLabel">视频底色</div>
+                <div class="pill-row" id="recBgRow">
+                  <button type="button" class="pill-chip" data-recbg="dark" data-active="true">暗黑</button>
+                  <button type="button" class="pill-chip" data-recbg="light" data-active="false">画廊白</button>
+                </div>
+              </div>
             </div>
-            <input id="glowSlider" type="range" min="0" max="2.5" step="0.05" value="0.72" />
-          </label>
-          <label class="slider-row">
-            <div class="slider-head">
-              <span id="foilLabel">工艺反光强度</span>
-              <output id="foilOut" for="foilSlider">100%</output>
+
+            <div class="check-row">
+              <label class="check-item"><input type="checkbox" id="recFlipChk" checked /> <span id="recFlipLbl">包含 180° 翻看背面</span></label>
+              <label class="check-item"><input type="checkbox" id="recMarkChk" checked /> <span id="recMarkLbl">底部画廊署名</span></label>
             </div>
-            <input id="foilSlider" type="range" min="0" max="1.4" step="0.05" value="1.0" />
-          </label>
+
+            <button type="button" class="btn btn-primary btn-block" id="recordBtn">录制 60fps 丝滑样片 (MP4)</button>
+            <p class="export-note" id="exportNote">采用 C² 连续自然样条运镜，零停顿帧；浏览器本地直出 MP4 / WebM。</p>
+          </div>
         </div>
 
         <div class="status-toast" id="statusToast" aria-live="polite"></div>
       </aside>
     </main>
 
-    <section class="binder-section" aria-label="电子卡册收藏列表">
+    <!-- ==================== BOTTOM: PERSONAL SPATIAL VAULT ==================== -->
+    <section class="binder-section" aria-label="私人收藏室与作品库">
       <div class="binder-header">
-        <h2 id="binderTitle">我的电子卡册（点开任意卡全屏把玩）</h2>
+        <div class="binder-title-wrap">
+          <h2 id="binderTitle">收藏室与私人卡册</h2>
+          <span class="vault-count" id="vaultCount">8 件藏品</span>
+        </div>
+        <div class="binder-controls">
+          <input type="search" id="vaultSearch" class="search-input" placeholder="搜索作品或工艺…" aria-label="搜索作品" />
+          <button type="button" class="btn btn-sm btn-ghost" id="exportVaultBtn">导出备份</button>
+          <label class="btn btn-sm btn-ghost file-btn">
+            <span id="importVaultLbl">恢复备份</span>
+            <input type="file" id="importVaultFile" accept="application/json" hidden />
+          </label>
+        </div>
       </div>
+
+      <div class="pill-row vault-filter-row" id="vaultFilterRow" role="group" aria-label="藏品分类筛选">
+        <button type="button" class="pill-chip" data-vcat="all" data-active="true">全部</button>
+        <button type="button" class="pill-chip" data-vcat="cards">卡牌收藏</button>
+        <button type="button" class="pill-chip" data-vcat="brand">品牌服务卡</button>
+        <button type="button" class="pill-chip" data-vcat="poster">海报艺术</button>
+        <button type="button" class="pill-chip" data-vcat="local">本地私藏</button>
+      </div>
+
       <div class="binder-grid" id="binderGrid"></div>
     </section>
   </div>
 
-  <!-- Native Modal Dialog with declarative closedby="any" + Safari fallback -->
+  <!-- ==================== MODAL 1: IMPORT PERSONAL WORK ==================== -->
   <dialog id="importDialog" class="pb-dialog" closedby="any" aria-labelledby="importTitle">
     <div class="dialog-head">
-      <h3 id="importTitle">导入你的 Nano Banana 3 分层素材</h3>
-      <button type="button" class="btn btn-sm" id="closeImportBtn" aria-label="Close">✕</button>
+      <h1 id="importTitle">导入作品到私人收藏室</h1>
+      <button type="button" class="btn btn-sm btn-ghost" id="closeImportBtn" aria-label="Close">✕</button>
     </div>
-    <p id="importDesc" style="margin:0 0 12px; font-size:12.5px; color:#94a3b8; line-height:1.55;"></p>
+    <p id="importDesc" class="dialog-desc"></p>
     <form id="importForm">
-      <label style="display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:600; color:#cbd5e1;">
-        <span id="importNameLabel">卡片名称</span>
-        <input id="inputCardName" class="text-input" type="text" placeholder="e.g. Obsidian Phoenix #004" />
-      </label>
-      <div class="import-grid">
+      <div class="form-row-2">
+        <label class="field-label">
+          <span id="importNameLabel">作品名称</span>
+          <input id="inputCardName" class="text-input" type="text" autofocus placeholder="如：黑金会员服务卡 / 限量卡" />
+        </label>
+        <label class="field-label">
+          <span id="importSubLabel">副标题 / 文案说明</span>
+          <input id="inputCardSub" class="text-input" type="text" placeholder="如：2026 私人定制版" />
+        </label>
+      </div>
+
+      <div class="form-row-3">
+        <label class="field-label">
+          <span id="importCatLabel">分类</span>
+          <select id="inputCardCat" class="text-input">
+            <option value="cards">卡牌收藏</option>
+            <option value="brand">品牌 / 服务卡 / 名片</option>
+            <option value="poster">海报 / 插画 / 封面</option>
+            <option value="local">本地私藏</option>
+          </select>
+        </label>
+        <label class="field-label">
+          <span id="importBadgeLabel">角标</span>
+          <input id="inputCardRarity" class="text-input" type="text" value="LOCAL" placeholder="1 OF 1 / VIP" />
+        </label>
+        <label class="field-label">
+          <span id="importCaseLabel">默认外壳</span>
+          <select id="inputCardSlab" class="text-input">
+            <option value="crystal">高透亚克力砖</option>
+            <option value="none">无框浮雕</option>
+            <option value="black-gold">黑金典藏盒</option>
+            <option value="red">经典红白盒</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="import-mode-bar">
+        <div class="pill-row" id="importModeRow" role="group" aria-label="导入模式">
+          <button type="button" class="pill-chip" data-imode="single" data-active="true" id="modeSingleBtn">单图极速体验（零拆层）</button>
+          <button type="button" class="pill-chip" data-imode="layered" data-active="false" id="modeLayeredBtn">多层专业导入（破框 3D）</button>
+        </div>
+        <p class="import-mode-hint" id="importModeHint">拖进任意单图即可立刻体验 24 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。</p>
+      </div>
+
+      <div class="import-grid" id="singleImportGrid">
+        <div class="drop-field">
+          <label for="fileSingle" id="importSingleLabel">作品原图 (必选 · 支持 PNG / JPG / WebP)</label>
+          <input id="fileSingle" type="file" accept="image/*" required />
+        </div>
+        <div class="drop-field">
+          <label for="fileBackSingle" id="importBackSingleLabel">自定义背面图 (可选)</label>
+          <input id="fileBackSingle" type="file" accept="image/*" />
+        </div>
+      </div>
+
+      <div class="import-grid" id="layeredImportGrid" hidden>
         <div class="drop-field">
           <label for="fileBg" id="importBgLabel">L0 背景底图 (必选)</label>
-          <input id="fileBg" type="file" accept="image/*" required />
+          <input id="fileBg" type="file" accept="image/*" />
         </div>
         <div class="drop-field">
-          <label for="fileChar" id="importCharLabel">L1 透明角色 (必选)</label>
-          <input id="fileChar" type="file" accept="image/*" required />
+          <label for="fileChar" id="importCharLabel">L1 透明主体层 (必选)</label>
+          <input id="fileChar" type="file" accept="image/*" />
         </div>
         <div class="drop-field">
-          <label for="fileUi" id="importUiLabel">L2 透明卡框/文字 (必选)</label>
-          <input id="fileUi" type="file" accept="image/*" required />
+          <label for="fileUi" id="importUiLabel">L2 透明文字/边框 (必选)</label>
+          <input id="fileUi" type="file" accept="image/*" />
         </div>
         <div class="drop-field">
-          <label for="fileStruct" id="importStructLabel">L3 轮廓线稿 (可选·自动提取)</label>
+          <label for="fileBack" id="importBackLabel">自定义背面图 (可选)</label>
+          <input id="fileBack" type="file" accept="image/*" />
+        </div>
+        <div class="drop-field drop-field-wide">
+          <label for="fileStruct" id="importStructLabel">L3 轮廓流光线稿 (可选·留空自动提取)</label>
           <input id="fileStruct" type="file" accept="image/*" />
         </div>
       </div>
+
       <div class="dialog-foot">
         <button type="button" class="btn" id="cancelImportBtn">取消</button>
-        <button type="submit" class="btn btn-primary" id="importSubmitBtn">加入卡册并预览</button>
+        <button type="submit" class="btn btn-primary" id="importSubmitBtn">保存到本地并预览</button>
       </div>
     </form>
   </dialog>
 
-  <script type="module" src="./src/ui/app.js?v=1.6"></script>
+  <!-- ==================== MODAL 2: LOCAL DEPLOY & UNIVERSAL MULTI-MODEL SKILL HUB ==================== -->
+  <dialog id="deployDialog" class="pb-dialog pb-dialog-lg" closedby="any" aria-labelledby="deployTitle">
+    <div class="dialog-head">
+      <h1 id="deployTitle">本地部署 &amp; 多模型通用 Skill 指南</h1>
+      <button type="button" class="btn btn-sm btn-ghost" id="closeDeployBtn" autofocus aria-label="Close">✕</button>
+    </div>
+    <p id="deployDesc" class="dialog-desc">不绑死单一 AI！100% 纯静态前端 + 多引擎 Agent Skill：支持零 API 本地离线精抠补底，也支持 OpenAI、Gemini 及任意兼容图像编辑模型。</p>
+
+    <div class="guide-cards">
+      <section class="guide-box">
+        <div class="guide-box-head">
+          <strong>1. 零 API 本地离线精抠补底（免费纯 ONNX：BiRefNet + LaMa，适合球星卡 / 海报 / VIP 卡）</strong>
+          <button type="button" class="btn btn-sm copy-btn" data-copy="python3 skill/prism-binder/scripts/decompose.py --provider local --source ./card.png --slug local-demo --finish cracked_ice --register">复制离线命令</button>
+        </div>
+        <pre class="code-block"><code># 无需任何 API Key，自动自然抠图去溢色 + LaMa 无缝补全背景（需本机安装 uv）
+python3 skill/prism-binder/scripts/decompose.py --provider local \
+  --source ./card.png --slug local-demo --finish cracked_ice --register</code></pre>
+      </section>
+
+      <section class="guide-box">
+        <div class="guide-box-head">
+          <strong>2. 多模型语义 AI 精拆 Skill（复杂全图卡 / 手绘卡 3–7 层：OpenAI / Gemini / FLUX 通用）</strong>
+          <button type="button" class="btn btn-sm copy-btn" data-copy="python3 skill/prism-binder/scripts/decompose.py --provider auto --source ./card.png --slug local-art --finish cosmos --register">复制通用命令</button>
+        </div>
+        <pre class="code-block"><code># 自动按环境变量选用后端（也可用 --provider openai | gemini | custom 指定）
+# • OpenAI gpt-image-1（原生透明 PNG）：export OPENAI_API_KEY="sk-..."
+# • Gemini Nano Banana 3（最强单轮多层）：export GEMINI_API_KEY="AIza..."
+# • FLUX / Qwen / 任意兼容接口：设置 PRISM_IMAGE_API_BASE &amp; PRISM_IMAGE_API_KEY
+python3 skill/prism-binder/scripts/decompose.py --provider auto \
+  --source ./card.png --slug local-art --finish cosmos --register</code></pre>
+      </section>
+
+      <section class="guide-box">
+        <div class="guide-box-head">
+          <strong>3. 一条命令本地启动私人收藏室（100% 静态零构建 · 数据完全留在本机）</strong>
+          <button type="button" class="btn btn-sm copy-btn" data-copy="git clone https://github.com/RogueAI2077/prism-binder.git && cd prism-binder && python3 -m http.server 8788">复制启动命令</button>
+        </div>
+        <pre class="code-block"><code>git clone https://github.com/RogueAI2077/prism-binder.git
+cd prism-binder
+python3 -m http.server 8788
+# 打开 http://127.0.0.1:8788/（也可直接在网页点「+ 导入作品」单图体验）</code></pre>
+      </section>
+    </div>
+
+    <div class="dialog-foot">
+      <span class="vault-status-note" id="deployVaultStats">当前浏览器本地藏品：0 件（支持随时导出 JSON 备份）</span>
+      <button type="button" class="btn btn-primary" id="doneDeployBtn">知道了</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/ui/app.js?v=2.2"></script>
 </body>
 </html>

@@ -1,113 +1,261 @@
-import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js';
-import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=1.6';
+import { BUILTIN_CARDS, CARD_BACK_DEFAULT } from '../data/cards.js?v=2.1';
+import { createHoloRenderer, FINISH_MODES } from '../engine/webgl-holo.js?v=2.2';
 import { createMotionController } from '../engine/binder-motion.js?v=1.4';
-import { recordShowcaseReel } from '../engine/recorder.js?v=1.4';
-import { loadSavedLocalCards, saveLocalCard, deleteLocalCard } from './storage.js';
+import { recordShowcaseReel, VIDEO_PRESETS } from '../engine/recorder.js?v=2.1';
+import {
+  loadSavedLocalCards,
+  saveLocalCard,
+  deleteLocalCard,
+  exportLocalVaultJson,
+  importLocalVaultJson,
+} from './storage.js?v=2.1';
+
+const CURATED_FINISH_IDS = [
+  'cosmos',
+  'cracked_ice',
+  'superfractor',
+  'brushed_titanium',
+  'liquid_chrome',
+  'mother_of_pearl',
+  'stained_glass',
+  'prism_caustics',
+];
+
+const FINISH_ORBS = {
+  cosmos: 'linear-gradient(135deg, #38bdf8, #a78bfa, #fde047)',
+  sketch_uv: 'linear-gradient(135deg, #f6f1e3, #c4b596)',
+  starburst: 'linear-gradient(135deg, #38bdf8, #f472b6, #fde047)',
+  sar: 'linear-gradient(135deg, #cbd5e1, #94a3b8, #f8fafc)',
+  masterball: 'linear-gradient(135deg, #c084fc, #38bdf8)',
+  crystal: 'linear-gradient(135deg, #67e8f9, #e0f2fe, #a5b4fc)',
+  cracked_ice: 'linear-gradient(135deg, #f8fafc, #7dd3fc, #cbd5e1)',
+  manga: 'linear-gradient(135deg, #e2e8f0 48%, #f59e0b 52%)',
+  liquid_chrome: 'linear-gradient(135deg, #ffffff, #64748b, #f1f5f9)',
+  brushed_titanium: 'linear-gradient(135deg, #d6d3cb, #8a877f, #efeadd)',
+  prizm_silver: 'linear-gradient(135deg, #e2e8f0, #93c5fd, #fbcfe8)',
+  superfractor: 'radial-gradient(circle, #fef08a, #d97706, #78350f)',
+  gold: 'linear-gradient(135deg, #fef08a, #ca8a04)',
+  wave_shimmer: 'linear-gradient(135deg, #38bdf8, #818cf8)',
+  dragon_scale: 'linear-gradient(135deg, #34d399, #38bdf8, #a78bfa)',
+  contour: 'linear-gradient(135deg, #22d3ee, #f472b6)',
+  mother_of_pearl: 'linear-gradient(135deg, #fbcfe8, #a7f3d0, #fef08a, #ddd6fe)',
+  aurora_silk: 'linear-gradient(135deg, #2dd4bf, #818cf8, #f9a8d4)',
+  stained_glass: 'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
+  cyber_scan: 'linear-gradient(135deg, #06b6d4, #0f172a, #f59e0b)',
+  velvet_letterpress: 'linear-gradient(135deg, #f5f0e4, #d6cbb8)',
+  oil_impasto: 'linear-gradient(135deg, #f59e0b, #dc2626, #2563eb)',
+  prism_caustics: 'linear-gradient(135deg, #67e8f9, #0284c7, #e0f2fe)',
+  studio: 'linear-gradient(135deg, #f8fafc, #94a3b8)',
+};
 
 const I18N = {
   zh: {
-    subtitle: 'WebGL HDR 全息电子卡册 · TCG / 漫画卡 / 球星卡 15 种实卡工艺（100% 本地渲染）',
-    importBtn: '+ 导入我的图层',
-    gyroOff: '开启陀螺仪',
-    gyroOn: '关闭陀螺仪',
-    immersiveEnter: '沉浸全屏',
+    subtitle: '2.5D / 3D 空间藏品展馆与私人卡册',
+    importBtn: '+ 导入作品',
+    deployBtn: '部署 & Skill',
+    themeDark: '黑底',
+    themeLight: '白底',
+    gyroOff: '陀螺仪',
+    gyroOn: '关陀螺仪',
+    immersiveEnter: '全屏',
     immersiveExit: '退出全屏',
-    finishLabel: '实体卡牌 WebGL HDR 工艺（15 种 · 动漫/手绘/球星卡）',
-    playPause: '暂停晃动',
+    tabFinishes: '材质工艺',
+    tabFraming: '装裱景深',
+    tabExport: '导出视频',
+    fcatCurated: '精选 8',
+    fcatAll: '全部 24',
+    fcatTcg: '卡艺',
+    fcatMetal: '金属',
+    fcatArt: '跨界',
+    casingLabel: '立体装裱外壳',
+    casingNone: '无框浮雕',
+    casingCrystal: '高透亚克力砖',
+    casingRed: '经典红白盒',
+    casingGold: '黑金典藏盒',
+    casingCustom: '定制双面实拍盒',
+    ratioLabel: '输出画幅与分辨率（60fps）',
+    durLabel: '时长',
+    dur7: '7s',
+    dur11: '11s 推荐',
+    dur15: '15s',
+    recBgLabel: '视频底色',
+    recBgDark: '暗黑',
+    recBgLight: '画廊白',
+    recFlipLbl: '包含 180° 翻看背面',
+    recMarkLbl: '底部画廊署名',
+    exportNote: '采用 C² 连续自然样条运镜，零停顿帧；浏览器本地直出 MP4 / WebM。',
+    playPause: '暂停',
     playStart: '自动晃动',
-    explodeOn: '3D 炸开图层',
-    explodeOff: '合并卡片',
-    slabNone: '评级壳：裸卡',
-    slabRed: '评级壳：红白标',
-    slabGold: '评级壳：黑金标',
-    slabCustom: '评级壳：原装实拍盒',
-    flipBtn: '翻看卡背',
-    resetBtn: '回正视角',
-    recordBtn: '录制 60fps 竖屏样片',
-    recording: '正在录制 60fps 运镜…',
+    explodeOn: '3D 炸开',
+    explodeOff: '合并图层',
+    flipBtn: '翻面',
+    resetBtn: '回正',
+    recordBtn: '录制 60fps 丝滑样片 (MP4)',
+    recording: '正在录制 60fps…',
     depthLabel: '立体景深（负值凹陷 / 正值破框）',
-    glowLabel: 'HDR 轮廓流光强度',
+    glowLabel: 'HDR 轮廓流光',
     foilLabel: '工艺反光强度',
-    binderTitle: '我的电子卡册（支持本地持久化保存 · 点开全屏把玩）',
-    stageHint: '悬停或拖动转卡 · 点击翻看卡背 · 手机打开支持陀螺仪',
-    importTitle: '导入你的 Nano Banana 3 分层素材（纯本地保存）',
-    importDesc: '所有图片仅保存在你当前浏览器的本地 IndexedDB 中，绝不上传任何服务器，刷新页面也不会丢失；结构线稿层可留空自动提取。',
-    importName: '卡片名称',
+    binderTitle: '收藏室与私人卡册',
+    searchPh: '搜索作品或工艺…',
+    exportVaultBtn: '导出备份',
+    importVaultLbl: '恢复备份',
+    vcatAll: '全部',
+    vcatBrand: '品牌服务卡',
+    vcatPoster: '海报艺术',
+    vcatCards: '卡牌收藏',
+    vcatLocal: '本地私藏',
+    localTag: '本地私藏',
+    vaultEmpty: '当前筛选下暂无作品 — 点右上角「+ 导入作品」把你的分层图加入本地卡册。',
+    stageHint: '悬停或拖动转卡 · 点击翻看背面 · 手机打开支持陀螺仪',
+    importTitle: '导入作品到私人卡册',
+    importDesc: '所有图片 100% 存储在你当前浏览器的本地 IndexedDB，绝不上传服务器，刷新不丢失且可随时导出 JSON 备份。',
+    modeSingle: '单图极速体验（零拆层）',
+    modeLayered: '多层专业导入（破框 3D）',
+    hintSingle: '拖进任意单图即可立刻体验 24 种光学工艺、3D 亚克力砖与 60fps 导出；想做破框 3D 炸开可切「多层专业导入」。',
+    hintLayered: '上传由本地 ONNX 脚本、OpenAI gpt-image-1、Nano Banana 3 或 FLUX 拆出的透明图层，解锁完整破框视差与 3D 炸开。',
+    importSingle: '作品原图 (必选 · 支持 PNG / JPG / WebP)',
+    importName: '作品名称',
+    importSub: '副标题 / 服务文案',
+    importCat: '作品分类',
+    importBadge: '角标 / 编号',
+    importCase: '默认装裱外壳',
     importBg: 'L0 背景底图 (必选)',
-    importChar: 'L1 透明角色/球星 (必选)',
-    importUi: 'L2 透明卡框/文字 (必选)',
-    importStruct: 'L3 轮廓线稿 (可选·自动提取)',
+    importChar: 'L1 透明主体层 (必选)',
+    importUi: 'L2 透明文字/边框 (必选)',
+    importBack: '自定义背面图 (可选)',
+    importStruct: 'L3 轮廓流光线稿 (可选·留空自动提取)',
     importCancel: '取消',
     importSubmit: '保存到本地卡册并预览',
-    gyroHttps: '陀螺仪需要 HTTPS 页面（手机直接打开 GitHub Pages 链接即可启用）',
+    deployTitle: '本地部署 & 多模型通用 Skill 指南',
+    deployDesc: '不绑死单一 AI！100% 纯静态前端 + 多引擎 Agent Skill：支持零 API 本地离线精抠补底，也支持 OpenAI、Gemini 及任意兼容图像编辑模型。',
+    doneDeployBtn: '知道了',
+    gyroHttps: '陀螺仪需要 HTTPS 页面（手机打开 GitHub Pages 链接即可启用）',
     gyroUnavailable: '当前桌面设备无陀螺仪，直接拖动鼠标即可旋转',
     gyroDenied: '未获得手机陀螺仪权限，请在 Safari 设置中允许动作与方向访问',
-    gyroActive: '陀螺仪已启用 · 倾斜手机把玩卡片',
+    gyroActive: '陀螺仪已启用 · 倾斜手机把玩藏品',
     gyroNoData: '未收到传感器数据，桌面端请直接拖动或悬停体验',
     savedLocal: '已保存到本地浏览器卡册（仅存本机，刷新不丢失）',
-    legend: ['← L0 补全背景', 'L2 卡框文字', 'L1 破框主体', 'L3 HDR 轮廓线 →'],
+    copied: '已复制到剪贴板',
+    vaultEmptyExport: '当前浏览器还没有手动导入的本地作品可导出',
+    vaultExported: '已导出本地卡册 JSON 备份',
+    legend: ['← L0 补全背景', 'L2 边框文案', 'L1 破框主体', 'L3 HDR 轮廓线 →'],
   },
   en: {
-    subtitle: 'WebGL HDR Holographic Card Binder · 15 Physical TCG, Sketch & Sports Shaders (100% Client-Side)',
-    importBtn: '+ Import Layers',
-    gyroOff: 'Enable Gyro',
-    gyroOn: 'Disable Gyro',
-    immersiveEnter: 'Immersive',
-    immersiveExit: 'Exit Fullscreen',
-    finishLabel: 'Physical TCG, Sketch & Sports WebGL Finishes (15)',
-    playPause: 'Pause Sway',
+    subtitle: '2.5D / 3D Spatial Collectible Gallery & Vault',
+    importBtn: '+ Import',
+    deployBtn: 'Deploy & Skill',
+    themeDark: 'Dark',
+    themeLight: 'Light',
+    gyroOff: 'Gyro',
+    gyroOn: 'Gyro On',
+    immersiveEnter: 'Fullscreen',
+    immersiveExit: 'Exit',
+    tabFinishes: 'Finishes',
+    tabFraming: 'Casing & Depth',
+    tabExport: 'Export Video',
+    fcatCurated: 'Curated 8',
+    fcatAll: 'All 24',
+    fcatTcg: 'Cards',
+    fcatMetal: 'Metals',
+    fcatArt: 'Art',
+    casingLabel: '3D Optical Casing',
+    casingNone: 'Frameless',
+    casingCrystal: 'Crystal Block',
+    casingRed: 'Classic Slab',
+    casingGold: 'Obsidian Slab',
+    casingCustom: 'Custom 2K Case',
+    ratioLabel: 'Aspect Ratio & Resolution (60fps)',
+    durLabel: 'Duration',
+    dur7: '7s',
+    dur11: '11s Ideal',
+    dur15: '15s',
+    recBgLabel: 'Backdrop',
+    recBgDark: 'Obsidian',
+    recBgLight: 'Gallery White',
+    recFlipLbl: 'Include 180° Back Flip',
+    recMarkLbl: 'Gallery Footer',
+    exportNote: 'Unified C²-continuous natural spline motion (zero stalls) exported directly as MP4 / WebM.',
+    playPause: 'Pause',
     playStart: 'Auto Sway',
     explodeOn: '3D Explode',
-    explodeOff: 'Merge Layers',
-    slabNone: 'Slab: Raw Card',
-    slabRed: 'Slab: Classic Red',
-    slabGold: 'Slab: Black-Gold',
-    slabCustom: 'Slab: Authentic Case',
-    flipBtn: 'Flip Card',
-    resetBtn: 'Recenter',
-    recordBtn: 'Record 60fps Vertical Reel',
-    recording: 'Recording 60fps reel…',
+    explodeOff: 'Merge',
+    flipBtn: 'Flip',
+    resetBtn: 'Reset',
+    recordBtn: 'Record 60fps Silky Reel (MP4)',
+    recording: 'Recording 60fps…',
     depthLabel: 'Signed Depth (-Recessed / +Pop-Out)',
     glowLabel: 'HDR Contour Glow',
     foilLabel: 'Foil Reflectance',
-    binderTitle: 'Collector Card Binder (Local IndexedDB Persistence · Click to inspect)',
+    binderTitle: 'Spatial Gallery & Personal Vault',
+    searchPh: 'Search works or finishes…',
+    exportVaultBtn: 'Export JSON',
+    importVaultLbl: 'Restore JSON',
+    vcatAll: 'All',
+    vcatBrand: 'Brand & VIP',
+    vcatPoster: 'Posters',
+    vcatCards: 'Cards',
+    vcatLocal: 'Local Vault',
+    localTag: 'LOCAL',
+    vaultEmpty: 'No matching works — click "+ Import Work" to add your layered artwork locally.',
     stageHint: 'Hover or drag to tilt · Click to flip · Phone gyroscope ready',
-    importTitle: 'Import Your Nano Banana 3 Layers (100% Local)',
-    importDesc: 'Images stay strictly inside your local browser IndexedDB — never uploaded to any server, persisted across reloads. Structure contour map is auto-derived if omitted.',
-    importName: 'Card Name',
+    importTitle: 'Import Work to Local Vault',
+    importDesc: 'All files stay 100% inside your local browser IndexedDB — never uploaded, persisted across reloads, exportable as JSON.',
+    modeSingle: 'Quick Single Image (0-API)',
+    modeLayered: 'Multi-Layer Pro (3D Breakout)',
+    hintSingle: 'Drop any single image to try all 24 WebGL finishes, 3D Crystal Block & 60fps video instantly; switch to Multi-Layer for pop-out breakout.',
+    hintLayered: 'Upload transparent RGBA layers from our zero-API Local ONNX CLI, OpenAI gpt-image-1, Nano Banana 3, or FLUX for true pop-out parallax.',
+    importSingle: 'Source Artwork (Required · PNG / JPG / WebP)',
+    importName: 'Title',
+    importSub: 'Subtitle / Service Copy',
+    importCat: 'Category',
+    importBadge: 'Badge / Edition',
+    importCase: 'Default Casing',
     importBg: 'L0 Background (Required)',
     importChar: 'L1 Transparent Subject (Required)',
-    importUi: 'L2 Transparent Frame/UI (Required)',
+    importUi: 'L2 Transparent Frame/Copy (Required)',
+    importBack: 'Custom Back Image (Optional)',
     importStruct: 'L3 Structure Contour (Optional)',
     importCancel: 'Cancel',
-    importSubmit: 'Save to Local Binder',
-    gyroHttps: 'Phone gyroscope requires HTTPS (open the GitHub Pages demo on your phone).',
+    importSubmit: 'Save to Local Vault',
+    deployTitle: 'Local Deploy & Universal Multi-Model Skill',
+    deployDesc: 'Zero vendor lock-in: 100% static WebGL vault + model-agnostic Agent Skill supporting Zero-API Local ONNX, OpenAI gpt-image-1, Gemini Nano Banana 3 & custom APIs.',
+    doneDeployBtn: 'Got it',
+    gyroHttps: 'Phone gyroscope requires HTTPS (open the GitHub Pages URL on your phone).',
     gyroUnavailable: 'No orientation sensor on this device — drag or hover to tilt.',
     gyroDenied: 'Motion permission denied. Allow Motion & Orientation in Safari settings.',
     gyroActive: 'Gyroscope active · Tilt your phone to inspect',
     gyroNoData: 'No sensor stream detected; drag or hover to tilt.',
-    savedLocal: 'Saved locally in your browser binder (zero cloud upload)',
-    legend: ['← L0 Background', 'L2 UI Frame', 'L1 Breakout Subject', 'L3 HDR Contour →'],
+    savedLocal: 'Saved locally in your browser vault (zero cloud upload)',
+    copied: 'Copied to clipboard',
+    vaultEmptyExport: 'No browser-imported local works to export yet',
+    vaultExported: 'Exported local vault JSON backup',
+    legend: ['← L0 Background', 'L2 Frame & Copy', 'L1 Breakout Subject', 'L3 HDR Contour →'],
   },
 };
 
-const SLAB_MODES = ['none', 'red', 'black-gold'];
-
 let lang = 'zh';
+let importMode = 'single';
 let cards = [];
 let activeCard = null;
 let renderer = null;
 let motion = null;
 
 const settings = {
-  finishId: 'cracked_ice',
-  depth: 1.5,
-  glow: 1.15,
+  theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+  finishId: 'brushed_titanium',
+  finishCat: 'curated',
+  vaultCat: 'all',
+  vaultQuery: '',
+  depth: 1.35,
+  glow: 0.45,
   foil: 1.0,
-  slabMode: 'black-gold', // 'none' | 'red' | 'black-gold' | 'custom'
-  sigPos: 'off',          // 'off' | 'left' | 'right'
+  slabMode: 'crystal',
+  sigPos: 'off',
   explodeTarget: 0,
   explodeCurrent: 0,
+  recPreset: '9:16',
+  recDuration: 11,
+  recBg: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   recording: false,
 };
 
@@ -116,8 +264,12 @@ const dom = {
   subtitle: document.getElementById('brandSub'),
   langBtn: document.getElementById('langBtn'),
   importBtn: document.getElementById('importBtn'),
+  deployBtn: document.getElementById('deployBtn'),
+  themeDarkBtn: document.getElementById('themeDarkBtn'),
+  themeLightBtn: document.getElementById('themeLightBtn'),
   stage: document.getElementById('stageCard'),
   cardRig: document.getElementById('cardRig'),
+  customSlab3d: document.getElementById('customSlab3d'),
   customSlabImg: document.getElementById('customSlabImg'),
   customSlabBackImg: document.getElementById('customSlabBackImg'),
   sigPosBtn: document.getElementById('sigPosBtn'),
@@ -142,11 +294,27 @@ const dom = {
   cardName: document.getElementById('cardName'),
   cardSet: document.getElementById('cardSet'),
   cardRarity: document.getElementById('cardRarity'),
-  finishLabel: document.getElementById('finishLabel'),
+  inspectorTablist: document.getElementById('inspectorTablist'),
+  tabFinishes: document.getElementById('tabFinishes'),
+  tabFraming: document.getElementById('tabFraming'),
+  tabExport: document.getElementById('tabExport'),
+  finishCatRow: document.getElementById('finishCatRow'),
   finishGrid: document.getElementById('finishGrid'),
+  casingLabel: document.getElementById('casingLabel'),
+  casingGrid: document.getElementById('casingGrid'),
+  ratioLabel: document.getElementById('ratioLabel'),
+  ratioGrid: document.getElementById('ratioGrid'),
+  durLabel: document.getElementById('durLabel'),
+  durRow: document.getElementById('durRow'),
+  recBgLabel: document.getElementById('recBgLabel'),
+  recBgRow: document.getElementById('recBgRow'),
+  recFlipChk: document.getElementById('recFlipChk'),
+  recMarkChk: document.getElementById('recMarkChk'),
+  recFlipLbl: document.getElementById('recFlipLbl'),
+  recMarkLbl: document.getElementById('recMarkLbl'),
+  exportNote: document.getElementById('exportNote'),
   playBtn: document.getElementById('playBtn'),
   explodeBtn: document.getElementById('explodeBtn'),
-  slabBtn: document.getElementById('slabBtn'),
   flipBtn: document.getElementById('flipBtn'),
   resetBtn: document.getElementById('resetBtn'),
   recordBtn: document.getElementById('recordBtn'),
@@ -160,6 +328,12 @@ const dom = {
   glowOut: document.getElementById('glowOut'),
   foilOut: document.getElementById('foilOut'),
   binderTitle: document.getElementById('binderTitle'),
+  vaultCount: document.getElementById('vaultCount'),
+  vaultSearch: document.getElementById('vaultSearch'),
+  vaultFilterRow: document.getElementById('vaultFilterRow'),
+  exportVaultBtn: document.getElementById('exportVaultBtn'),
+  importVaultLbl: document.getElementById('importVaultLbl'),
+  importVaultFile: document.getElementById('importVaultFile'),
   binderGrid: document.getElementById('binderGrid'),
   statusToast: document.getElementById('statusToast'),
   importDialog: document.getElementById('importDialog'),
@@ -169,11 +343,22 @@ const dom = {
   importTitle: document.getElementById('importTitle'),
   importDesc: document.getElementById('importDesc'),
   importNameLabel: document.getElementById('importNameLabel'),
+  importSubLabel: document.getElementById('importSubLabel'),
+  importCatLabel: document.getElementById('importCatLabel'),
+  importBadgeLabel: document.getElementById('importBadgeLabel'),
+  importCaseLabel: document.getElementById('importCaseLabel'),
   importBgLabel: document.getElementById('importBgLabel'),
   importCharLabel: document.getElementById('importCharLabel'),
   importUiLabel: document.getElementById('importUiLabel'),
+  importBackLabel: document.getElementById('importBackLabel'),
   importStructLabel: document.getElementById('importStructLabel'),
   importSubmitBtn: document.getElementById('importSubmitBtn'),
+  deployDialog: document.getElementById('deployDialog'),
+  deployTitle: document.getElementById('deployTitle'),
+  deployDesc: document.getElementById('deployDesc'),
+  closeDeployBtn: document.getElementById('closeDeployBtn'),
+  doneDeployBtn: document.getElementById('doneDeployBtn'),
+  deployVaultStats: document.getElementById('deployVaultStats'),
 };
 
 function t(key) {
@@ -186,47 +371,173 @@ function getFinishIndex(id) {
 
 function applySlabClasses() {
   const isCustom = settings.slabMode === 'custom' && Boolean(activeCard?.slabImage);
+  const isCrystal = !isCustom && settings.slabMode === 'crystal';
+  const isGraded = !isCustom && !isCrystal && settings.slabMode !== 'none';
   dom.cardRig.classList.toggle('has-custom-slab', isCustom);
-  dom.cardRig.classList.toggle('has-slab', !isCustom && settings.slabMode !== 'none');
-  dom.cardRig.classList.toggle('slab-black-gold', !isCustom && settings.slabMode === 'black-gold');
+  dom.cardRig.classList.toggle('has-crystal-block', isCrystal);
+  dom.cardRig.classList.toggle('has-slab', isGraded);
+  dom.cardRig.classList.toggle('slab-black-gold', isGraded && settings.slabMode === 'black-gold');
 }
 
-function slabButtonLabel() {
-  if (settings.slabMode === 'custom' && activeCard?.slabImage) return t('slabCustom');
-  if (settings.slabMode === 'red') return t('slabRed');
-  if (settings.slabMode === 'black-gold') return t('slabGold');
-  return t('slabNone');
+function applyTheme(nextTheme) {
+  settings.theme = nextTheme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = settings.theme;
+  try {
+    localStorage.setItem('prism-binder-theme', settings.theme);
+  } catch {}
+  if (dom.themeDarkBtn) dom.themeDarkBtn.setAttribute('aria-pressed', String(settings.theme === 'dark'));
+  if (dom.themeLightBtn) dom.themeLightBtn.setAttribute('aria-pressed', String(settings.theme === 'light'));
+}
+
+function renderFinishes() {
+  let list;
+  if (settings.finishCat === 'curated') {
+    list = CURATED_FINISH_IDS.map((id) => FINISH_MODES.find((f) => f.id === id)).filter(Boolean);
+    if (!list.some((f) => f.id === settings.finishId)) {
+      const cur = FINISH_MODES.find((f) => f.id === settings.finishId);
+      if (cur) list = [cur, ...list.slice(0, 7)];
+    }
+  } else if (settings.finishCat === 'all') {
+    list = FINISH_MODES;
+  } else {
+    list = FINISH_MODES.filter((f) => f.cat === settings.finishCat);
+  }
+
+  dom.finishGrid.innerHTML = list
+    .map(
+      (f) =>
+        `<button type="button" class="swatch-btn" data-finish="${f.id}" data-active="${
+          settings.finishId === f.id
+        }"><span class="swatch-orb" style="background:${FINISH_ORBS[f.id] || '#94a3b8'}" aria-hidden="true"></span><span class="swatch-label">${
+          lang === 'zh' ? f.zh : f.en
+        }</span></button>`
+    )
+    .join('');
+
+  for (const btn of dom.finishCatRow.querySelectorAll('[data-fcat]')) {
+    const c = btn.dataset.fcat;
+    btn.dataset.active = String(settings.finishCat === c);
+    const map = { curated: 'fcatCurated', all: 'fcatAll', tcg: 'fcatTcg', metal: 'fcatMetal', art: 'fcatArt' };
+    btn.textContent = t(map[c]);
+  }
+}
+
+function renderCasings() {
+  const options = [
+    { id: 'none', label: t('casingNone') },
+    { id: 'crystal', label: t('casingCrystal') },
+    { id: 'black-gold', label: t('casingGold') },
+    { id: 'red', label: t('casingRed') },
+  ];
+  if (activeCard?.slabImage) {
+    options.unshift({ id: 'custom', label: t('casingCustom') });
+  }
+  dom.casingGrid.innerHTML = options
+    .map(
+      (o) =>
+        `<button type="button" class="btn btn-sm" data-casing="${o.id}" data-active="${
+          settings.slabMode === o.id
+        }">${o.label}</button>`
+    )
+    .join('');
+}
+
+function renderVideoPresets() {
+  dom.ratioGrid.innerHTML = VIDEO_PRESETS.map((p) => {
+    const label = lang === 'zh' ? p.zh : p.en;
+    const [head, dim] = label.split(' · ');
+    return `<button type="button" class="ratio-card" data-preset="${p.id}" data-active="${
+      settings.recPreset === p.id
+    }"><strong>${head}</strong><span>${dim}</span></button>`;
+  }).join('');
+
+  for (const btn of dom.durRow.querySelectorAll('[data-dur]')) {
+    const d = Number(btn.dataset.dur);
+    btn.dataset.active = String(settings.recDuration === d);
+    btn.textContent = t(`dur${d}`);
+  }
+  if (dom.recBgRow) {
+    for (const btn of dom.recBgRow.querySelectorAll('[data-recbg]')) {
+      const v = btn.dataset.recbg;
+      btn.dataset.active = String(settings.recBg === v);
+      btn.textContent = v === 'light' ? t('recBgLight') : t('recBgDark');
+    }
+  }
 }
 
 function updateLabels() {
   dom.subtitle.textContent = t('subtitle');
   dom.importBtn.textContent = t('importBtn');
+  dom.deployBtn.textContent = t('deployBtn');
+  if (dom.themeDarkBtn) dom.themeDarkBtn.textContent = t('themeDark');
+  if (dom.themeLightBtn) dom.themeLightBtn.textContent = t('themeLight');
   dom.langBtn.textContent = lang === 'zh' ? 'EN' : '中文';
   dom.gyroBtn.textContent = motion?.state.gyroEnabled ? t('gyroOn') : t('gyroOff');
   dom.immersiveBtn.textContent = document.body.classList.contains('is-immersive')
     ? t('immersiveExit')
     : t('immersiveEnter');
-  dom.finishLabel.textContent = t('finishLabel');
+
+  dom.tabFinishes.textContent = t('tabFinishes');
+  dom.tabFraming.textContent = t('tabFraming');
+  dom.tabExport.textContent = t('tabExport');
+  dom.casingLabel.textContent = t('casingLabel');
+  dom.ratioLabel.textContent = t('ratioLabel');
+  dom.durLabel.textContent = t('durLabel');
+  if (dom.recBgLabel) dom.recBgLabel.textContent = t('recBgLabel');
+  dom.recFlipLbl.textContent = t('recFlipLbl');
+  dom.recMarkLbl.textContent = t('recMarkLbl');
+  dom.exportNote.textContent = t('exportNote');
+
   dom.playBtn.textContent = motion?.state.autoPlay ? t('playPause') : t('playStart');
   dom.explodeBtn.textContent = settings.explodeTarget > 0.5 ? t('explodeOff') : t('explodeOn');
-  dom.slabBtn.textContent = slabButtonLabel();
   dom.flipBtn.textContent = t('flipBtn');
   dom.resetBtn.textContent = t('resetBtn');
   dom.recordBtn.textContent = settings.recording ? t('recording') : t('recordBtn');
+
   dom.depthLabel.textContent = t('depthLabel');
   dom.glowLabel.textContent = t('glowLabel');
   dom.foilLabel.textContent = t('foilLabel');
+
   dom.binderTitle.textContent = t('binderTitle');
+  dom.vaultSearch.placeholder = t('searchPh');
+  dom.exportVaultBtn.textContent = t('exportVaultBtn');
+  dom.importVaultLbl.textContent = t('importVaultLbl');
+
+  for (const btn of dom.vaultFilterRow.querySelectorAll('[data-vcat]')) {
+    const c = btn.dataset.vcat;
+    btn.dataset.active = String(settings.vaultCat === c);
+    const map = { all: 'vcatAll', brand: 'vcatBrand', poster: 'vcatPoster', cards: 'vcatCards', local: 'vcatLocal' };
+    btn.textContent = t(map[c]);
+  }
+
   dom.stageHint.textContent = t('stageHint');
   dom.importTitle.textContent = t('importTitle');
   dom.importDesc.textContent = t('importDesc');
+  const mSingle = document.getElementById('modeSingleBtn');
+  const mLayered = document.getElementById('modeLayeredBtn');
+  const mHint = document.getElementById('importModeHint');
+  const sLbl = document.getElementById('importSingleLabel');
+  const bsLbl = document.getElementById('importBackSingleLabel');
+  if (mSingle) mSingle.textContent = t('modeSingle');
+  if (mLayered) mLayered.textContent = t('modeLayered');
+  if (mHint) mHint.textContent = t(importMode === 'single' ? 'hintSingle' : 'hintLayered');
+  if (sLbl) sLbl.textContent = t('importSingle');
+  if (bsLbl) bsLbl.textContent = t('importBack');
   dom.importNameLabel.textContent = t('importName');
+  dom.importSubLabel.textContent = t('importSub');
+  dom.importCatLabel.textContent = t('importCat');
+  dom.importBadgeLabel.textContent = t('importBadge');
+  dom.importCaseLabel.textContent = t('importCase');
   dom.importBgLabel.textContent = t('importBg');
   dom.importCharLabel.textContent = t('importChar');
   dom.importUiLabel.textContent = t('importUi');
+  dom.importBackLabel.textContent = t('importBack');
   dom.importStructLabel.textContent = t('importStruct');
   dom.cancelImportBtn.textContent = t('importCancel');
   dom.importSubmitBtn.textContent = t('importSubmit');
+  dom.deployTitle.textContent = t('deployTitle');
+  dom.deployDesc.textContent = t('deployDesc');
+  dom.doneDeployBtn.textContent = t('doneDeployBtn');
 
   if (dom.sigPosBtn && activeCard?.artistSig) {
     const posText =
@@ -235,16 +546,14 @@ function updateLabels() {
         : { off: 'Sig: Off', top: 'Sig: Top', left: 'Sig: Top-L', right: 'Sig: Top-R' }[settings.sigPos];
     dom.sigPosBtn.textContent = posText;
   }
+
   dom.explodeLegend.innerHTML = t('legend')
     .map((chip) => `<span class="legend-tag">${chip}</span>`)
     .join('');
 
-  dom.finishGrid.innerHTML = FINISH_MODES.map(
-    (f) =>
-      `<button type="button" class="btn btn-sm" data-finish="${f.id}" data-active="${
-        settings.finishId === f.id
-      }">${lang === 'zh' ? f.zh : f.en}</button>`
-  ).join('');
+  renderFinishes();
+  renderCasings();
+  renderVideoPresets();
 
   if (activeCard) {
     dom.cardName.textContent = lang === 'zh' ? activeCard.nameZh : activeCard.nameEn;
@@ -258,8 +567,37 @@ function updateLabels() {
   renderBinderGrid();
 }
 
+function getFilteredCards() {
+  const q = settings.vaultQuery.trim().toLowerCase();
+  return cards.filter((c) => {
+    const isLocal = Boolean(c.isUserSaved || c.isLocalDisk);
+    const cat = c.category || (isLocal ? 'local' : 'cards');
+    if (settings.vaultCat === 'local' && !isLocal) return false;
+    if (settings.vaultCat !== 'all' && settings.vaultCat !== 'local' && cat !== settings.vaultCat) return false;
+    if (!q) return true;
+    const hay = `${c.nameZh} ${c.nameEn} ${c.setZh} ${c.setEn} ${c.rarity} ${c.defaultFinish || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
 function renderBinderGrid() {
-  dom.binderGrid.innerHTML = cards
+  const visibleCards = getFilteredCards();
+  const userCount = cards.filter((c) => c.isUserSaved).length;
+  dom.vaultCount.textContent =
+    lang === 'zh' ? `${visibleCards.length} / ${cards.length} 件藏品` : `${visibleCards.length} / ${cards.length} items`;
+  if (dom.deployVaultStats) {
+    dom.deployVaultStats.textContent =
+      lang === 'zh'
+        ? `当前浏览器本地藏品：${userCount} 件（支持随时导出 JSON 备份）`
+        : `Browser IndexedDB vault: ${userCount} saved work(s) (JSON export ready)`;
+  }
+
+  if (!visibleCards.length) {
+    dom.binderGrid.innerHTML = `<div class="vault-empty">${t('vaultEmpty')}</div>`;
+    return;
+  }
+
+  dom.binderGrid.innerHTML = visibleCards
     .map(
       (c) => `
       <div class="binder-slot" role="button" tabindex="0" data-card-id="${c.id}" data-selected="${
@@ -267,10 +605,11 @@ function renderBinderGrid() {
       }">
         ${
           c.isUserSaved
-            ? `<button type="button" class="binder-slot-del" data-del-id="${c.id}" aria-label="Delete local card">✕</button>`
+            ? `<button type="button" class="binder-slot-del" data-del-id="${c.id}" aria-label="Delete local item">✕</button>`
             : ''
         }
         <div class="binder-thumb">
+          ${c.isUserSaved || c.isLocalDisk ? `<span class="binder-tag-local">${t('localTag')}</span>` : ''}
           <img src="${c.thumb}" alt="${lang === 'zh' ? c.nameZh : c.nameEn}" loading="lazy" />
         </div>
         <div class="binder-slot-meta">
@@ -285,8 +624,8 @@ function renderBinderGrid() {
 async function selectCard(card) {
   activeCard = card;
   settings.finishId = card.defaultFinish || 'cosmos';
-  settings.depth = card.defaultDepth ?? 1.45;
-  settings.glow = card.defaultGlow ?? 0.95;
+  settings.depth = card.defaultDepth ?? 1.35;
+  settings.glow = card.defaultGlow ?? 0.65;
   if (typeof card.defaultSlab === 'string') settings.slabMode = card.defaultSlab;
   else settings.slabMode = card.defaultSlab ? 'red' : 'none';
   settings.explodeTarget = 0;
@@ -310,23 +649,24 @@ async function selectCard(card) {
   if (dom.slabBackGrade) dom.slabBackGrade.textContent = g.grade || 'PRISM 10';
   if (dom.slabBackCert) dom.slabBackCert.textContent = g.cert || 'PB-CUSTOM';
   dom.backImg.src = card.back || CARD_BACK_DEFAULT;
+
   if (card.slabImage && dom.customSlabImg) {
-    const sg = card.slabGeom || { left: '-15.76%', top: '-45.03%', width: '129.41%', height: '154.22%' };
+    const sg = card.slabGeom || { left: '-14.8148%', top: '-43.6508%', width: '129.6296%', height: '152.1164%' };
+    if (dom.customSlab3d) Object.assign(dom.customSlab3d.style, sg);
     dom.customSlabImg.src = card.slabImage;
-    Object.assign(dom.customSlabImg.style, sg);
     if (dom.customSlabBackImg) {
       dom.customSlabBackImg.src = card.slabBackImage || card.slabImage;
-      Object.assign(dom.customSlabBackImg.style, sg);
     }
   } else {
     dom.customSlabImg?.removeAttribute('src');
     dom.customSlabBackImg?.removeAttribute('src');
   }
+
   if (card.artistSig && dom.sigPosBtn && dom.artistSigOverlay) {
     dom.sigPosBtn.style.display = 'inline-flex';
     dom.artistSigImg.src = card.artistSig;
     dom.artistSigName.textContent = card.artistName || 'NAN XUN';
-    dom.artistSigSub.textContent = card.artistSub || 'CGC Signature Series Artist';
+    dom.artistSigSub.textContent = card.artistSub || 'Featured Artist';
     settings.sigPos = card.defaultSigPos || 'off';
     dom.artistSigOverlay.dataset.pos = settings.sigPos;
   } else if (dom.sigPosBtn && dom.artistSigOverlay) {
@@ -356,19 +696,20 @@ let lastRy = 999;
 let lastExp = -1;
 
 function paint(rx, ry, frontVisible) {
-  dom.cardRig.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-  // Dynamic specular reflection sweep across the real card back when flipped
+  dom.cardRig.style.transform = `rotateX(${rx.toFixed(4)}deg) rotateY(${ry.toFixed(4)}deg)`;
   const backSheen = 50 + Math.sin(((ry - 180) * Math.PI) / 180) * 65;
-  dom.cardRig.style.setProperty('--back-sheen', `${backSheen.toFixed(1)}%`);
+  dom.cardRig.style.setProperty('--back-sheen', `${backSheen.toFixed(2)}%`);
+  const edgeSheen = 50 + Math.sin(((rx * 2.1 + ry * 0.9) * Math.PI) / 180) * 38;
+  dom.cardRig.style.setProperty('--slab-edge-sheen', `${edgeSheen.toFixed(2)}%`);
   dom.cardRig.classList.toggle('is-exploded', settings.explodeCurrent > 0.03);
   dom.explodeLegend.dataset.visible = settings.explodeCurrent > 0.25 ? 'true' : 'false';
 
   if (
     frontVisible &&
     (dirty ||
-      Math.abs(rx - lastRx) > 0.015 ||
-      Math.abs(ry - lastRy) > 0.015 ||
-      Math.abs(settings.explodeCurrent - lastExp) > 0.002)
+      Math.abs(rx - lastRx) > 0.001 ||
+      Math.abs(ry - lastRy) > 0.001 ||
+      Math.abs(settings.explodeCurrent - lastExp) > 0.0005)
   ) {
     renderer.render({
       rx,
@@ -378,6 +719,7 @@ function paint(rx, ry, frontVisible) {
       foil: settings.foil,
       finishIndex: getFinishIndex(settings.finishId),
       explode: settings.explodeCurrent,
+      midOverUi: Boolean(activeCard?.midOverUi),
     });
     dirty = false;
     lastRx = rx;
@@ -389,77 +731,138 @@ function paint(rx, ry, frontVisible) {
 function loop() {
   rafId = null;
   if (!visible) return;
-
   if (!settings.recording) {
     settings.explodeCurrent += (settings.explodeTarget - settings.explodeCurrent) * 0.14;
     if (Math.abs(settings.explodeTarget - settings.explodeCurrent) < 0.002) {
       settings.explodeCurrent = settings.explodeTarget;
     }
   }
-
-  const motionActive = motion.step();
-  const expActive = Math.abs(settings.explodeTarget - settings.explodeCurrent) > 0.002;
-  if (motionActive || expActive || dirty || settings.recording) {
-    rafId = requestAnimationFrame(loop);
-  }
+  const keepMoving = motion.step() || Math.abs(settings.explodeTarget - settings.explodeCurrent) > 0.002 || dirty;
+  if (keepMoving) rafId = requestAnimationFrame(loop);
 }
 
 function wake() {
-  if (!rafId && visible) rafId = requestAnimationFrame(loop);
-}
-
-async function resolveAvailableCards() {
-  const savedLocal = await loadSavedLocalCards();
-  let localJsonCards = [];
-  const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-  if (isLocal) {
-    try {
-      const res = await fetch(`./assets/local-cards.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) localJsonCards = data;
-      }
-    } catch {
-      // Optional git-ignored local manifest not present
-    }
-  }
-  return [...savedLocal, ...localJsonCards, ...BUILTIN_CARDS];
+  if (visible && !rafId) rafId = requestAnimationFrame(loop);
 }
 
 function bindLightDismissFallback(dialog) {
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    dialog.addEventListener('click', (event) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const inside =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+  if ('closedBy' in HTMLDialogElement.prototype) return;
+  const outside = (e) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener('pointerdown', (e) => {
+    pressedOutside = outside(e);
+  });
+  dialog.addEventListener('pointerup', (e) => {
+    if (pressedOutside && outside(e)) dialog.close();
+  });
+}
+
+function initTabs() {
+  const tabs = Array.from(dom.inspectorTablist.querySelectorAll('[role="tab"]'));
+  const panels = tabs.map((tab) => document.getElementById(tab.dataset.panel));
+
+  function activateTab(targetTab, focusTab = false) {
+    tabs.forEach((tab, idx) => {
+      const active = tab === targetTab;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      const panel = panels[idx];
+      if (active) {
+        panel.removeAttribute('hidden');
+      } else {
+        panel.setAttribute('hidden', 'until-found');
+      }
     });
+    targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+    if (focusTab) targetTab.focus();
   }
+
+  tabs.forEach((tab, idx) => {
+    tab.tabIndex = idx === 0 ? 0 : -1;
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', (e) => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        activateTab(tabs[nextIdx], true);
+      }
+    });
+  });
+
+  panels.forEach((panel, idx) => {
+    panel.addEventListener('beforematch', () => activateTab(tabs[idx]));
+  });
 }
 
 async function init() {
-  dom.backImg.src = CARD_BACK_DEFAULT;
   renderer = await createHoloRenderer(dom.canvas);
   motion = createMotionController({
     cardEl: dom.cardRig,
     stageEl: dom.stage,
     onChange: ({ rx, ry, frontVisible }) => paint(rx, ry, frontVisible),
+    onFlip: () => wake(),
   });
 
-  cards = await resolveAvailableCards();
+  initTabs();
+  applyTheme(settings.theme);
+
+  dom.themeDarkBtn?.addEventListener('click', () => {
+    applyTheme('dark');
+    settings.recBg = 'dark';
+    renderVideoPresets();
+  });
+  dom.themeLightBtn?.addEventListener('click', () => {
+    applyTheme('light');
+    settings.recBg = 'light';
+    renderVideoPresets();
+  });
+
+  const savedLocal = await loadSavedLocalCards();
+  let diskLocal = [];
+  try {
+    const res = await fetch(`./assets/local-cards.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) {
+      const json = await res.json();
+      if (Array.isArray(json)) {
+        diskLocal = json.map((item) => ({ ...item, isLocalDisk: true, category: item.category || 'cards' }));
+      }
+    }
+  } catch {
+    // Public deployments do not ship git-ignored local-cards.json
+  }
+  cards = [...savedLocal, ...diskLocal, ...BUILTIN_CARDS];
+
+  // Default to the first public or local item
   await selectCard(cards[0]);
+
+  dom.stage.addEventListener('pointerdown', wake);
+  dom.stage.addEventListener('pointermove', wake);
+  dom.cardRig.addEventListener('keydown', wake);
 
   dom.langBtn.addEventListener('click', () => {
     lang = lang === 'zh' ? 'en' : 'zh';
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     updateLabels();
   });
 
+  // Finish category filter
+  dom.finishCatRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fcat]');
+    if (!btn) return;
+    settings.finishCat = btn.dataset.fcat;
+    renderFinishes();
+  });
+
+  // Finish selection
   dom.finishGrid.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-finish]');
+    const btn = e.target.closest('[data-finish]');
     if (!btn) return;
     settings.finishId = btn.dataset.finish;
     dirty = true;
@@ -467,32 +870,116 @@ async function init() {
     wake();
   });
 
+  // Casing selection
+  dom.casingGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-casing]');
+    if (!btn) return;
+    settings.slabMode = btn.dataset.casing;
+    applySlabClasses();
+    renderCasings();
+    wake();
+  });
+
+  // Video preset & duration selection
+  dom.ratioGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preset]');
+    if (!btn) return;
+    settings.recPreset = btn.dataset.preset;
+    renderVideoPresets();
+  });
+  dom.durRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dur]');
+    if (!btn) return;
+    settings.recDuration = Number(btn.dataset.dur);
+    renderVideoPresets();
+  });
+  dom.recBgRow?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-recbg]');
+    if (!btn) return;
+    settings.recBg = btn.dataset.recbg;
+    renderVideoPresets();
+  });
+
+  // Binder grid selection & delete
   dom.binderGrid.addEventListener('click', async (e) => {
-    const delBtn = e.target.closest('button[data-del-id]');
+    const delBtn = e.target.closest('[data-del-id]');
     if (delBtn) {
       e.stopPropagation();
-      const id = delBtn.dataset.delId;
-      await deleteLocalCard(id);
-      cards = cards.filter((c) => c.id !== id);
-      if (activeCard?.id === id && cards[0]) await selectCard(cards[0]);
+      const delId = delBtn.dataset.delId;
+      await deleteLocalCard(delId);
+      cards = cards.filter((c) => c.id !== delId);
+      if (activeCard?.id === delId && cards.length) await selectCard(cards[0]);
       else renderBinderGrid();
       return;
     }
     const slot = e.target.closest('[data-card-id]');
     if (!slot) return;
     const found = cards.find((c) => c.id === slot.dataset.cardId);
-    if (found) selectCard(found);
+    if (found) await selectCard(found);
   });
-
-  dom.binderGrid.addEventListener('keydown', (e) => {
+  dom.binderGrid.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const slot = e.target.closest('[data-card-id]');
     if (!slot) return;
     e.preventDefault();
     const found = cards.find((c) => c.id === slot.dataset.cardId);
-    if (found) selectCard(found);
+    if (found) await selectCard(found);
   });
 
+  // Vault filter & search
+  dom.vaultFilterRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-vcat]');
+    if (!btn) return;
+    settings.vaultCat = btn.dataset.vcat;
+    updateLabels();
+  });
+  dom.vaultSearch.addEventListener('input', () => {
+    settings.vaultQuery = dom.vaultSearch.value;
+    renderBinderGrid();
+  });
+
+  // Vault JSON export / restore
+  dom.exportVaultBtn.addEventListener('click', async () => {
+    const userCount = cards.filter((c) => c.isUserSaved).length;
+    if (!userCount) {
+      dom.statusToast.textContent = t('vaultEmptyExport');
+      return;
+    }
+    const json = await exportLocalVaultJson();
+    if (!json) return;
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prism-binder-vault-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    dom.statusToast.textContent = t('vaultExported');
+  });
+
+  dom.importVaultFile.addEventListener('change', async () => {
+    const file = dom.importVaultFile.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const count = await importLocalVaultJson(text);
+      const freshSaved = await loadSavedLocalCards();
+      const nonUser = cards.filter((c) => !c.isUserSaved);
+      cards = [...freshSaved, ...nonUser];
+      if (freshSaved.length) await selectCard(freshSaved[0]);
+      else renderBinderGrid();
+      dom.statusToast.textContent =
+        lang === 'zh' ? `已从备份恢复 ${count} 件本地藏品` : `Restored ${count} local work(s) from backup`;
+    } catch (err) {
+      dom.statusToast.textContent = String(err.message || err);
+    } finally {
+      dom.importVaultFile.value = '';
+    }
+  });
+
+  // Quick studio buttons
   dom.playBtn.addEventListener('click', () => {
     motion.setAutoPlay(!motion.state.autoPlay);
     updateLabels();
@@ -503,23 +990,6 @@ async function init() {
     settings.explodeTarget = settings.explodeTarget > 0.5 ? 0 : 1;
     updateLabels();
     wake();
-  });
-
-  // Toggle optional promotional artist signature placement: off -> top -> left -> right -> off
-  dom.sigPosBtn?.addEventListener('click', () => {
-    const order = ['off', 'top', 'left', 'right'];
-    settings.sigPos = order[(order.indexOf(settings.sigPos) + 1) % order.length];
-    if (dom.artistSigOverlay) dom.artistSigOverlay.dataset.pos = settings.sigPos;
-    updateLabels();
-  });
-
-  // Cycle slab modes (custom real slab cards toggle cleanly: custom <-> none)
-  dom.slabBtn.addEventListener('click', () => {
-    const modes = activeCard?.slabImage ? ['custom', 'none'] : SLAB_MODES;
-    const idx = modes.indexOf(settings.slabMode);
-    settings.slabMode = modes[(idx + 1) % modes.length];
-    applySlabClasses();
-    updateLabels();
   });
 
   dom.flipBtn.addEventListener('click', () => {
@@ -533,6 +1003,15 @@ async function init() {
     updateLabels();
     wake();
   });
+
+  if (dom.sigPosBtn) {
+    dom.sigPosBtn.addEventListener('click', () => {
+      const cycle = ['off', 'top', 'left', 'right'];
+      settings.sigPos = cycle[(cycle.indexOf(settings.sigPos) + 1) % cycle.length];
+      if (dom.artistSigOverlay) dom.artistSigOverlay.dataset.pos = settings.sigPos;
+      updateLabels();
+    });
+  }
 
   dom.gyroBtn.addEventListener('click', async () => {
     await motion.toggleGyro((code) => {
@@ -580,6 +1059,7 @@ async function init() {
     wake();
   });
 
+  // Multi-Aspect 60fps C² Showcase Recorder
   dom.recordBtn.addEventListener('click', async () => {
     if (settings.recording) return;
     settings.recording = true;
@@ -589,6 +1069,7 @@ async function init() {
     try {
       const res = await recordShowcaseReel({
         sourceCanvas: dom.canvas,
+        backImage: dom.backImg,
         motion,
         getSettings: () => ({ explode: settings.explodeTarget > 0.5 }),
         setExplode: (v) => {
@@ -598,12 +1079,18 @@ async function init() {
         onProgress: (p) => {
           dom.statusToast.textContent = `${t('recording')} ${Math.round(p * 100)}%`;
         },
-        filename: `${activeCard.id}-${settings.finishId}-60fps.mp4`,
+        presetId: settings.recPreset,
+        durationSec: settings.recDuration,
+        includeFlip: Boolean(dom.recFlipChk?.checked),
+        showWatermark: Boolean(dom.recMarkChk?.checked),
+        backdrop: settings.recBg,
+        cardTitle: lang === 'zh' ? activeCard.nameEn || activeCard.nameZh : activeCard.nameEn,
+        filename: `${activeCard.id}-${settings.finishId}.mp4`,
       });
       dom.statusToast.textContent =
         lang === 'zh'
-          ? `60fps 竖屏视频已导出 (${res.filename})`
-          : `60fps vertical video exported (${res.filename})`;
+          ? `60fps 样片已导出 (${res.width}×${res.height} · ${res.filename})`
+          : `60fps reel exported (${res.width}×${res.height} · ${res.filename})`;
     } catch (err) {
       dom.statusToast.textContent = String(err.message || err);
     } finally {
@@ -614,54 +1101,186 @@ async function init() {
     }
   });
 
+  // Native <dialog> modals
   bindLightDismissFallback(dom.importDialog);
+  bindLightDismissFallback(dom.deployDialog);
+
   dom.importBtn.addEventListener('click', () => dom.importDialog.showModal());
   dom.closeImportBtn.addEventListener('click', () => dom.importDialog.close());
   dom.cancelImportBtn.addEventListener('click', () => dom.importDialog.close());
 
+  dom.deployBtn.addEventListener('click', () => dom.deployDialog.showModal());
+  dom.closeDeployBtn.addEventListener('click', () => dom.deployDialog.close());
+  dom.doneDeployBtn.addEventListener('click', () => dom.deployDialog.close());
+
+  // 1-click Copy buttons inside Local Deploy & Skill Hub
+  dom.deployDialog.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-btn');
+    if (!btn) return;
+    const text = btn.dataset.copy || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      const prev = btn.textContent;
+      btn.textContent = lang === 'zh' ? '✓ 已复制' : '✓ Copied';
+      dom.statusToast.textContent = t('copied');
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1600);
+    } catch {
+      dom.statusToast.textContent = text;
+    }
+  });
+
+  // Import Mode Switcher (Quick Single-Image 0-API vs Multi-Layer Pro)
+  const importModeRow = document.getElementById('importModeRow');
+  const singleImportGrid = document.getElementById('singleImportGrid');
+  const layeredImportGrid = document.getElementById('layeredImportGrid');
+  const fileSingleInput = document.getElementById('fileSingle');
+  const fileBgInput = document.getElementById('fileBg');
+  const fileCharInput = document.getElementById('fileChar');
+  const fileUiInput = document.getElementById('fileUi');
+
+  function setImportMode(mode) {
+    importMode = mode === 'layered' ? 'layered' : 'single';
+    importModeRow?.querySelectorAll('[data-imode]').forEach((b) => {
+      b.dataset.active = String(b.dataset.imode === importMode);
+    });
+    if (singleImportGrid) singleImportGrid.hidden = importMode !== 'single';
+    if (layeredImportGrid) layeredImportGrid.hidden = importMode !== 'layered';
+    if (fileSingleInput) fileSingleInput.required = importMode === 'single';
+    if (fileBgInput) fileBgInput.required = importMode === 'layered';
+    if (fileCharInput) fileCharInput.required = importMode === 'layered';
+    if (fileUiInput) fileUiInput.required = importMode === 'layered';
+    const mHint = document.getElementById('importModeHint');
+    if (mHint) mHint.textContent = t(importMode === 'single' ? 'hintSingle' : 'hintLayered');
+  }
+
+  importModeRow?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-imode]');
+    if (btn) setImportMode(btn.dataset.imode);
+  });
+  setImportMode('single');
+
+  function makeEmptyPngBlob() {
+    const c = document.createElement('canvas');
+    c.width = 2;
+    c.height = 2;
+    return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
+  }
+
+  async function deriveSingleStructureBlob(file) {
+    const bmp = await createImageBitmap(file);
+    const maxW = 640;
+    const scale = Math.min(1, maxW / Math.max(1, bmp.width));
+    const w = Math.max(2, Math.round(bmp.width * scale));
+    const h = Math.max(2, Math.round(bmp.height * scale));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const src = ctx.getImageData(0, 0, w, h).data;
+    const out = ctx.createImageData(w, h);
+    const d = out.data;
+    const lum = (x, y) => {
+      const i = (y * w + x) * 4;
+      return (0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2]) / 255;
+    };
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const gx = lum(x + 1, y) - lum(x - 1, y);
+        const gy = lum(x, y + 1) - lum(x, y - 1);
+        const edge = Math.min(1, Math.max(0, (Math.hypot(gx, gy) - 0.16) * 2.4));
+        const i = (y * w + x) * 4;
+        d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+        d[i + 3] = Math.round(edge * 220);
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
+  }
+
   dom.importForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const bgFile = document.getElementById('fileBg').files[0];
-    const chFile = document.getElementById('fileChar').files[0];
-    const uiFile = document.getElementById('fileUi').files[0];
-    const stFile = document.getElementById('fileStruct').files[0];
-    if (!bgFile || !chFile || !uiFile) return;
+    let bgFile, chFile, uiFile, backFile, stFile;
+    const isSingleQuick = importMode === 'single';
 
-    const name = document.getElementById('inputCardName').value.trim() || 'Custom Card';
+    if (isSingleQuick) {
+      const singleFile = fileSingleInput?.files[0];
+      if (!singleFile) return;
+      bgFile = singleFile;
+      const emptyBlob = await makeEmptyPngBlob();
+      chFile = emptyBlob;
+      uiFile = emptyBlob;
+      backFile = document.getElementById('fileBackSingle')?.files[0] || null;
+      stFile = await deriveSingleStructureBlob(singleFile).catch(() => null);
+    } else {
+      bgFile = fileBgInput?.files[0];
+      chFile = fileCharInput?.files[0];
+      uiFile = fileUiInput?.files[0];
+      backFile = document.getElementById('fileBack')?.files[0] || null;
+      stFile = document.getElementById('fileStruct')?.files[0] || null;
+      if (!bgFile || !chFile || !uiFile) return;
+    }
+
+    const title = document.getElementById('inputCardName').value.trim() || 'My Spatial Work';
+    const subCopy =
+      document.getElementById('inputCardSub').value.trim() ||
+      (lang === 'zh'
+        ? isSingleQuick ? '单图极速导入 · 100% 浏览器私藏' : '多层立体藏品 · 100% 浏览器私藏'
+        : isSingleQuick ? 'Quick Single-Image Vault · 100% Local' : 'Layered Spatial Vault · 100% Local');
+    const category = document.getElementById('inputCardCat').value || 'local';
+    const rarity = document.getElementById('inputCardRarity').value.trim() || 'LOCAL';
+    const defaultSlab = document.getElementById('inputCardSlab').value || 'crystal';
+
+    const id = `local-${Date.now()}`;
     const meta = {
-      id: 'local-' + Date.now(),
-      nameZh: name,
-      nameEn: name,
-      setZh: '本地卡册 · 100% 离线保存',
-      setEn: 'Local Binder · Stored Offline',
-      rarity: 'CUSTOM',
+      id,
+      category,
+      nameZh: title,
+      nameEn: title,
+      setZh: subCopy,
+      setEn: subCopy,
+      rarity,
+      gradeLabel: {
+        topLeft: 'PERSONAL ARCHIVE',
+        subLeft: title.toUpperCase(),
+        topRight: rarity,
+        grade: 'ARCHIVE',
+        cert: id.slice(-6).toUpperCase(),
+      },
       defaultFinish: settings.finishId,
-      defaultDepth: 1.45,
-      defaultGlow: 0.95,
-      defaultSlab: settings.slabMode,
+      defaultDepth: isSingleQuick ? 0.0 : 1.35,
+      defaultGlow: isSingleQuick ? 0.25 : 0.45,
+      defaultSlab,
     };
-
-    await saveLocalCard(meta, {
+    const blobs = {
       bg: bgFile,
       character: chFile,
       ui: uiFile,
-      structure: stFile || null,
-    });
+      ...(stFile ? { structure: stFile } : {}),
+      ...(backFile ? { back: backFile } : {}),
+    };
+    await saveLocalCard(meta, blobs);
 
     const bgUrl = URL.createObjectURL(bgFile);
     const chUrl = URL.createObjectURL(chFile);
     const uiUrl = URL.createObjectURL(uiFile);
     const stUrl = stFile ? URL.createObjectURL(stFile) : null;
+    const backUrl = backFile ? URL.createObjectURL(backFile) : null;
 
     const customCard = {
       ...meta,
       isUserSaved: true,
+      ...(backUrl ? { back: backUrl } : {}),
       layers: { bg: bgUrl, character: chUrl, ui: uiUrl, structure: stUrl },
       thumb: bgUrl,
     };
     cards.unshift(customCard);
     dom.importDialog.close();
     dom.importForm.reset();
+    setImportMode('single');
     dom.statusToast.textContent = t('savedLocal');
     await selectCard(customCard);
   });
@@ -674,15 +1293,12 @@ async function init() {
       rafId = null;
     }
   }
-  dom.shell.addEventListener('contentvisibilityautostatechange', (e) => setVisible(!e.skipped));
-  if (!('contentVisibility' in document.documentElement.style)) {
-    new IntersectionObserver((entries) => entries.forEach((en) => setVisible(en.isIntersecting)), {
-      rootMargin: '120px',
-    }).observe(dom.shell);
-  }
   document.addEventListener('visibilitychange', () => setVisible(!document.hidden));
 
-  window.__prismQA = async ({ cardId, finish, depth, glow, slab, explode, rx = 0, ry = 0 }) => {
+  window.__prismQA = async ({ cardId, finish, depth, glow, slab, explode, theme, rx = 0, ry = 0 }) => {
+    if (theme === 'light' || theme === 'dark') {
+      applyTheme(theme);
+    }
     if (cardId) {
       const c = cards.find((x) => x.id === cardId);
       if (c && activeCard?.id !== c.id) await selectCard(c);

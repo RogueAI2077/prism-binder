@@ -2,150 +2,114 @@
 
 # PrismBinder
 
-**面向 Gemini Nano Banana 3 原生拆层时代的 WebGL HDR 全息电子卡册与实体卡牌渲染工作台**
+**将任意平面视觉化作 2.5D / 3D WebGL HDR 空间光学藏品与私人收藏室**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](./LICENSE)
-[![在线体验](https://img.shields.io/badge/在线体验-手机陀螺仪直连-0ea5e9.svg)](https://rogueai2077.github.io/prism-binder/)
-[![WebGL](https://img.shields.io/badge/Renderer-WebGL%20HDR%20Bloom-4f46e5.svg)](#9-种实体卡牌物理渲染工艺)
-[![Zero Build](https://img.shields.io/badge/Setup-零构建%20%C2%B7%20纯静态网页-10b981.svg)](#快速上手)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Antigravity%20%7C%20Codex%20%7C%20Claude%20Code-f59e0b.svg)](#跨平台-agent-skill)
+*卡牌收藏 · 品牌服务卡 / VIP 名片 · 展览海报 · 唱片封面 · 艺术微喷*
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-e5b952.svg)](./LICENSE)
+[![在线体验](https://img.shields.io/badge/在线体验-手机陀螺仪直连-4cc9e0.svg)](https://rogueai2077.github.io/prism-binder/)
+[![WebGL HDR](https://img.shields.io/badge/WebGL%20HDR-24%20种物理与跨界工艺-c89d3c.svg)](#24-种物理与跨界-webgl-渲染工艺)
+[![Zero Build](https://img.shields.io/badge/零构建-纯静态网页-2f855a.svg)](#快速上手)
+[![Agent Skill](https://img.shields.io/badge/多模型通用%20Skill-离线ONNX%20%7C%20OpenAI%20%7C%20Gemini%20%7C%20FLUX-8b7355.svg)](#多模型通用-agent-skill-与零-api-方案)
 
 [English](./README.md) · **简体中文**
 
 <br />
 
-<img src="./docs/demo-loop.gif" alt="PrismBinder WebGL HDR 全息卡片与 3D 四层炸开演示" width="440" />
+<img src="./docs/demo-loop.gif" alt="PrismBinder 2.5D/3D 空间光学藏品演示" width="420" />
 
 </div>
 
 ---
 
-**PrismBinder** 可以把多层透明卡牌素材（例如 **Gemini Nano Banana 3** 一键拆出的原生 RGBA 透明图层），直接渲染成丝滑 **60fps 的 WebGL HDR 全息电子卡册**——全品类覆盖 **球星卡、漫画高罕卡与 TCG 卡牌**，内置 **9 种实体收藏级卡牌物理工艺**（含 *Cracked Ice 碎冰折*、*Superfractor 1/1 螺旋金折*、*漫画银金浮雕*）、**正负双向破框 3D 视差**、**红白/黑金双款评级亚克力壳**、**浏览器本地 `IndexedDB` 持久化保存**、**手机陀螺仪沉浸把玩**、**3D 炸开 4 图层检视**，以及 **一键录制 60fps 竖屏（`1080×1920`）展示样片**。
+**PrismBinder** 可以把任意平面图或透明分层素材，直接渲染成展馆级 **60fps WebGL HDR 2.5D/3D 交互展品与本地私人收藏室**——**完全不绑死单一 AI 模型**。既能打造你的**卡牌私人收藏室**，也同样适用于**品牌私享会员卡、服务文案卡、展览海报与个人摄影纪念砖**。
 
-**零前端构建依赖、零第三方 JS 框架**：拉下仓库 5 秒就能本地运行，或直接部署到 Cloudflare Pages / GitHub Pages，用手机打开即可开启陀螺仪拿在手里晃。
+**零前端构建依赖、零第三方框架、零后端服务器费用**：网页端直接支持**单图 3 秒极速体验**；命令行内置 **100% 免费纯 ONNX 本地离线精抠补底**（`BiRefNet + LaMa`，零 API、零 PyTorch）；同时提供**多模型通用 Agent Skill**，无缝兼容 **Gemini Nano Banana 3、OpenAI `gpt-image-1`、FLUX / 通义千问及任意兼容修图接口**。
+
+### 黑底暖曜石展馆 & 白底美术馆展台（一键切换）
+
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/hero-showcase.jpg" alt="PrismBinder 黑底暖曜石展馆模式" width="100%" /></td>
+    <td width="50%"><img src="./docs/hero-light.jpg" alt="PrismBinder 白底美术馆展台模式" width="100%" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>黑底曜石展馆</b> · 品牌服务卡 + 拉丝钛金 + 3D 高透亚克力砖</sub></td>
+    <td align="center"><sub><b>白底美术馆画廊</b> · 球星卡演示 + 碎冰折 + 3D 高透亚克力砖</sub></td>
+  </tr>
+</table>
+
+---
+
+## 24 种物理与跨界 WebGL 渲染工艺
+
+基于原生 WebGL 着色器 + **双尺度 RGBM HDR 高斯泛光** + **3–6 层真透视投影与实时投影阴影**，提供精选 8 联与全量 24 种工艺：
 
 <div align="center">
-  <img src="./docs/hero-showcase.jpg" alt="PrismBinder WebGL HDR 工作台界面与电子卡册展示" width="100%" />
+  <img src="./docs/finishes-strip.jpg" alt="PrismBinder 六大跨界工艺实拍对比" width="100%" />
 </div>
+
+| 材质系列 | 内置工艺（共 24 种） |
+| --- | --- |
+| **经典卡艺（8）** | `星云闪` · `手绘局光` · `爆裂星芒` · `SAR压纹` · `大师球纹` · `水晶碎钻` · `碎冰折` · `漫画银金` |
+| **奢华金属与折光（8）** | `液态水银` · `拉丝钛金` · `银折Prizm` · `螺旋金折` · `鎏金浮雕` · `水波浪闪` · `龙鳞碎闪` · `轮廓流光` |
+| **艺术、海报与跨界（8）** | `螺钿贝母` · `极光丝绸` · `教堂彩窗` · `赛博扫描` · `绵纸压凹` · `厚涂油画` · `水波焦散` · `裸眼纯透` |
 
 ---
 
-## 9 种实体卡牌物理渲染工艺
+## 核心特性
 
-告别千篇一律的廉价彩虹斜杠激光，PrismBinder 全部基于原生 WebGL 与 **双尺度 RGBM HDR 高斯泛光（Bloom）** 实时渲染 **9 套覆盖球星卡 / 漫画卡 / TCG 的实体卡牌工艺**：
-
-<div align="center">
-  <img src="./docs/finishes-strip.jpg" alt="PrismBinder v1.1 四种核心工艺对比：Cracked Ice 碎冰折、Superfractor 1/1 螺旋金折、漫画银金浮雕、SAR 同心压纹" width="100%" />
-</div>
-
-| 工艺预设 | 视觉质感特征 | 适用场景 |
-| --- | --- | --- |
-| **碎冰折** (`cracked_ice`) | 双层高反差金属 Voronoi 碎玻璃折光切面 + 清脆冰晶描边 | 篮球 / 足球球星卡、新秀卡与低编折（`/10`、`/25`） |
-| **螺旋金折** (`superfractor`) | 标志性黑胶唱片级同心圆金螺旋纹 + 扫射星芒金折射 | 球星卡顶级 `1 OF 1` 孤品金折、大签折射 |
-| **漫画银金** (`manga`) | 冷银色漫画网点金属扫光 + 角色主体暖金浮雕描边 | 黑白分镜背景漫画高罕卡、日系 SEC 珍稀卡 |
-| **星云闪** (`cosmos`) | 双层错位视差星点光斑 + 经典复古漩涡环，严格只闪在主体背后 | 经典复古闪卡、星空主题卡 |
-| **SAR 压纹** (`sar`) | 全卡同心圆指纹等高线蚀刻纹路 + 各向异性金属拉丝扫光 | 现代全图高罕卡、压纹美术卡 |
-| **水晶碎钻** (`crystal`) | GPU 实时 2D Voronoi 多边形冰晶切面，每块切面随倾角独立闪耀 | 水晶、棱镜、冰系与几何风格卡 |
-| **鎏金浮雕** (`gold`) | 零彩虹干扰，拉丝香槟金反光 + 暖金色 HDR 轮廓自发光 | 烫金 SP 异画、奢华金边典藏卡 |
-| **轮廓流光** (`contour`) | 炫彩 HDR 自发光沿自动提取的结构轮廓线流动 + 背景微晶星芒 | 高张力插画、角色高光特写 |
-| **棚拍实卡** (`studio`) | 零人造滤镜，纯双灯柔光箱反射 + 立体悬空阴影 | 展馆级写实鉴赏、无滤镜原画预览 |
-
----
-
-## 核心功能亮点
-
-- **双向 3D 景深（`-2.5×` ~ `+2.5×`）与 1.48× Overscan 破框**：负值呈经典凹陷光栅卡盒效果；正值让主体角色突破圆角卡框**向前悬浮冲出**，并由 GPU 实时向下方卡面投射方向阴影。
-- **互动式电子卡册 & 双款评级展示壳**：网格陈列多张收藏卡、实时切换 **中/英双语界面**、点击卡片 180° 翻转赏析原创金属星盘卡背、任意 5:7 卡一键三态切换评级壳（`关` → `经典红白标` → `奢华黑金标`）。
-- **手机陀螺仪 & 沉浸全屏**：完整适配 iOS Safari 手势内授权（`DeviceOrientationEvent.requestPermission()`）、重力加速度计自动兜底、横竖屏方向补偿与沉浸全屏按钮。
-- **浏览器拖图导入 + `IndexedDB` 本地持久化（零云端上传）**：点击顶部 **「+ 导入我的图层」**，把 AI Studio 拆好的 `L0 背景`、`L1 透明角色`、`L2 透明卡框/文字` 直接拖进来立刻预览，前端自动 Sobel 提取 `L3 轮廓线稿`，并自动持久化保存在你当前设备的浏览器 `IndexedDB` 中（刷新不丢、支持一键移除、绝不上传任何服务器）。
-- **一键录制 60fps 竖屏样片**：自动执行 6 秒电影级运镜（8 字晃卡 → 扫光 → 3D 炸开 4 图层 → 平滑回正），导出 `1080×1920` `.webm` 竖屏视频，方便二次剪辑或分享。
-- **版权与隐私优先设计**：用本地脚本 `pack_card.py --register` 入库的私有卡默认写入被 `.gitignore` 忽略的 `assets/local-cards.json`，防止误将私人或第三方受版权保护的图片推送到公开仓库。
+- **黑底 / 白底双主题展馆**：右上角一键切换暖曜石暗黑展台或宣纸白底美术馆，连同 3D 亚克力砖折射与导出视频底色同步适配。
+- **4 种立体光学外壳**：支持 **无框浮雕**、**3D 高透亚克力砖**（无评级标纯透明玻璃砖，适合海报/会员卡/摄影）、**黑金典藏盒** 与 **经典红白盒**（本地私有藏品亦支持双面定制 2K 盒）。
+- **多尺寸 60fps C² 丝滑录片**：内置网页录制器采用 **C² 连续自然三次样条**（零急刹停顿），任选 **`1080×1920`（9:16 抖音/视频号）**、**`1080×1440`（3:4 小红书）**、**`1080×1080`（1:1 朋友圈）**、**`1920×1080`（16:9 横屏）** 与 `7s / 11s / 15s` 时长，可选 180° 翻背展示与暗黑/画廊白底色。
+- **100% 本地私人收藏室（`IndexedDB` + JSON 备份）**：点击 **「+ 导入作品」** 可选 **「单图极速体验（零拆层 3 秒上手）」** 或 **「多层专业导入（3–7 层破框 3D）」**，支持自定义背面图与副标题文案，数据完全留在本机浏览器并可随时导出/恢复 JSON 备份。
+- **RGB 局部微闪通道（Spot-Foil Twinkle）**：支持可选 `sparkle` 遮罩层，让卡面手写金签、金属徽章或烫金标题随倾斜角度独立发出 24K 鎏金 / 铂金星芒微闪，同时保持主体画作清透不过曝。
+- **手机陀螺仪 & 3D 炸开检视**：完整兼容 iOS Safari 陀螺仪授权、桌面鼠标跟随与多层 3D 炸开结构查看。
 
 ---
 
 ## 快速上手
 
-### 1. 本地零依赖启动
+### 1. 零安装直接体验（单图 / 多层均可）
+打开 [在线演示](https://rogueai2077.github.io/prism-binder/) → 点右上角 **「+ 导入作品」** → 拖入**任意单张原图**即可 3 秒体验 24 种光学工艺、3D 亚克力砖与 60fps 导出；已有透明图层可切 **「多层专业导入」** 解锁完整破框视差与 3D 炸开。
 
-```bash
+### 2. 5 秒本地私有部署（零构建依赖）
+```sh
 git clone https://github.com/RogueAI2077/prism-binder.git
 cd prism-binder
-python3 -m http.server 8788 --bind 127.0.0.1
-```
-
-浏览器打开 `http://127.0.0.1:8788/` 即可交互体验。
-
-### 2. 配合 Google AI Studio 网页版 0 元导入图层
-
-1. 打开 [Google AI Studio — Nano Banana 3](https://aistudio.google.com/prompts/new_chat?model=gemini-nano-banana-3)（设置 `2K`、`Background: Transparent`、`Thinking: High`）。
-2. 上传你有权处理的原创或合法素材，提示它拆分成 3 张像素严格对齐的图层：
-   - `Layer 0`：去掉主体和文字并无痕补全的背景底图；
-   - `Layer 1`：原生透明 RGBA 背景的主体角色；
-   - `Layer 2`：合并卡框、标题与文字元素的原生透明 RGBA 层。
-3. 直接点网页右上角 **「+ 导入我的图层」** 拖入即可预览，或者用本地脚本持久化写入你的本地卡册：
-
-```bash
-pip install Pillow numpy
-python3 skill/prism-binder/scripts/pack_card.py \
-  --slug obsidian-phoenix \
-  --name-zh "黑曜凤凰" \
-  --name-en "Obsidian Phoenix" \
-  --bg ~/Downloads/layer_0.png \
-  --character ~/Downloads/layer_1.png \
-  --ui ~/Downloads/layer_2.png \
-  --finish sar \
-  --register
-```
-
-### 3. 可选：Nano Banana 3 API 全自动命令行工作流
-
-如果你已经配置了付费档 Gemini API Key（存放在本机私有路径 `~/.config/gemini-nano-banana/.env`）：
-
-```bash
-pip install --upgrade google-genai Pillow numpy
-python3 skill/prism-binder/scripts/nb3_decompose.py \
-  --source /path/to/your-artwork.png \
-  --slug obsidian-phoenix \
-  --name-zh "黑曜凤凰" \
-  --name-en "Obsidian Phoenix" \
-  --finish crystal \
-  --register
-```
-
-### 4. 部署到手机开陀螺仪（需 HTTPS）
-
-iOS Safari 要求在 HTTPS 页面下才能请求陀螺仪权限。可直接一条命令发布到 Cloudflare Pages，或在仓库设置中开启 GitHub Pages（选择 `main` 分支根目录 `/`）：
-
-```bash
-npx wrangler pages deploy . --project-name prism-binder
-```
-
-### 5. 将录制的 `.webm` 转为 `1080×1920 60fps MP4`
-
-```bash
-ffmpeg -i astral-leviathan-crystal-60fps.webm \
-  -c:v libx264 -pix_fmt yuv420p -crf 18 -r 60 \
-  astral-leviathan-crystal-60fps.mp4
+python3 -m http.server 8788
+# 浏览器打开 http://127.0.0.1:8788/
 ```
 
 ---
 
-## 跨平台 Agent Skill
+## 多模型通用 Agent Skill 与零 API 方案
 
-仓库内置了跨平台 Agent Skill（[`skill/prism-binder/SKILL.md`](./skill/prism-binder/SKILL.md)），同时适配 **Google Antigravity**、**OpenAI Codex**、**Claude Code** 与 **Gemini CLI**，可把分层素材自动清洗、生成 Sobel HDR 轮廓线稿并入库到电子卡册。
+将仓库内的 [`skill/prism-binder/`](./skill/prism-binder/SKILL.md) 装入 **Antigravity / Claude Code / Codex / Gemini CLI**，按你手头资源自由切换，**不绑死任何一家厂商**：
 
----
+| 路线 | 后端引擎 | 成本与最适用场景 |
+| --- | --- | --- |
+| **选项 A · 零 API 本地离线** | `--provider local`（纯 ONNX：`BiRefNet-general` 柔和抠图去溢色 + `LaMa-ONNX` 无缝补底，零 PyTorch） | **100% 免费离线** — 极适合球星卡、展览海报、品牌 VIP 卡、人像摄影、单主体插画（单卡约 20 秒） |
+| **选项 B · 多模型语义 AI 精拆** | `--provider gemini`（Nano Banana 3）· `--provider openai`（`gpt-image-1` 原生透明底）· `--provider custom`（FLUX / Qwen / 任意兼容接口） | **BYOK / 免费网页额度** — 适合文字压在主体上的复杂全图 TCG 卡、手绘签绘卡（可稳拆 4–7 层并补全残缺） |
 
-## 验证与测试
+```sh
+# 选项 A：零 API 本地离线精抠补底（免费纯 ONNX，自动通过 uv 运行）
+python3 skill/prism-binder/scripts/decompose.py --provider local \
+  --source ./my-artwork.png --slug local-demo --finish cracked_ice --register
 
-```bash
-python3 -m unittest discover -s tests -p "verify_*.py"
+# 选项 B：自动识别本机 Gemini / OpenAI / 自定义接口（或手动指定 --provider openai | gemini | custom）
+python3 skill/prism-binder/scripts/decompose.py --provider auto \
+  --source ./my-artwork.png --slug local-art --finish brushed_titanium --register
 ```
 
+通过 `--register` 入库的私有作品默认写入被 `.gitignore` 忽略的 `assets/local-cards.json`，彻底避免个人或受版权保护的图片误提交到公开仓库。
+
 ---
 
-## 致谢、开源协议与合规声明
+## 版权与合规说明
 
-- **MIT 开源协议**：本仓库所有代码、WebGL 着色器、脚本、界面，以及内置的 6 张演示卡（*超能暴扣 #09*、*黄金倒钩 1/1*、*星海船长 SEC*、*赤月九尾*、*星界幻龙*、*鎏金圣刃*）与金属星盘卡背均为 100% 原创作品，采用 [MIT License](./LICENSE) 开源。
-- **社区灵感致谢**：本项目为独立编写实现，创作灵感致谢小红书 / B 站创作者 **@乌托邦的香蕉**、**Simey 的 `pokemon-cards-css`**，以及 **@LerSentAI（`LerSent001/holo-card`）**；致谢仅代表对社区创意的认可，不构成隶属或背书关系。
-- **非关联与版权合规声明**：PrismBinder 为独立的开源可视化渲染工具，与任何集换式卡牌发行商、评级机构或 AI 模型厂商均无隶属或合作关系。本公开仓库不包含任何受第三方版权保护的卡牌扫描件；请确保你仅处理和公开自己拥有合法权利的图像素材。
+本开源仓库**仅包含 100% 原创演示作品与 MIT 开源渲染引擎**，不附带任何第三方版权卡牌扫描图、官方卡背或真实评级机构商标/壳体素材；用户通过网页或本地脚本导入的所有个人收藏均严格保存在用户本机。
+
+## 开源协议
+
+[MIT](./LICENSE)

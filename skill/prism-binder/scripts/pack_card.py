@@ -28,6 +28,13 @@ import sys
 from PIL import Image, ImageFilter
 import numpy as np
 
+ALL_FINISHES = [
+    'cosmos', 'sketch_uv', 'starburst', 'sar', 'masterball', 'crystal', 'cracked_ice', 'manga',
+    'liquid_chrome', 'brushed_titanium', 'prizm_silver', 'superfractor', 'gold', 'wave_shimmer',
+    'dragon_scale', 'contour', 'mother_of_pearl', 'aurora_silk', 'stained_glass', 'cyber_scan',
+    'velvet_letterpress', 'oil_impasto', 'prism_caustics', 'studio',
+]
+
 CARD_W, CARD_H = 740, 1036
 
 
@@ -88,8 +95,8 @@ def register_in_local_manifest(repo_root: pathlib.Path, entry: dict) -> None:
         'rarity': entry['rarity'],
         'defaultFinish': entry['defaultFinish'],
         'defaultDepth': 1.45,
-        'defaultGlow': 0.95,
-        'defaultSlab': False,
+        'defaultGlow': 0.45,
+        'defaultSlab': 'none',
         'layers': {
             'bg': f"./assets/cards/{entry['id']}/bg.webp",
             'character': f"./assets/cards/{entry['id']}/character.webp",
@@ -107,10 +114,10 @@ def main() -> int:
     parser.add_argument('--slug', required=True, help='URL-safe card folder slug (e.g. obsidian-phoenix)')
     parser.add_argument('--name-zh', required=True, help='Chinese card title')
     parser.add_argument('--name-en', required=True, help='English card title')
-    parser.add_argument('--set-zh', default='Nano Banana 3 拆层卡')
-    parser.add_argument('--set-en', default='Nano Banana 3 Layered Card')
-    parser.add_argument('--rarity', default='SAR')
-    parser.add_argument('--finish', default='cosmos', choices=['cosmos', 'sar', 'crystal', 'cracked_ice', 'superfractor', 'manga', 'gold', 'contour', 'studio'])
+    parser.add_argument('--set-zh', default='PrismBinder 立体作品')
+    parser.add_argument('--set-en', default='PrismBinder Spatial Piece')
+    parser.add_argument('--rarity', default='SP')
+    parser.add_argument('--finish', default='cosmos', choices=ALL_FINISHES)
     parser.add_argument('--bg', required=True, type=pathlib.Path)
     parser.add_argument('--character', required=True, type=pathlib.Path)
     parser.add_argument('--ui', required=True, type=pathlib.Path)

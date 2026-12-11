@@ -1,16 +1,75 @@
 /**
- * PrismBinder Public Card Catalog v1.1 (MIT License)
- * --------------------------------------------------
- * All 6 cards listed here are 100% original, copyright-clean demonstration works
- * covering Sports Cards (Cracked Ice, Superfractor 1/1), Manga Rare, and TCG finishes.
- * User-imported cards stay 100% local in browser IndexedDB or git-ignored `assets/local-cards.json`.
+ * PrismBinder Public Spatial Showcase Catalog v2.0 (MIT License)
+ * --------------------------------------------------------------
+ * 8 100% original, copyright-clean demonstration works spanning:
+ * - Brand & VIP Service Passes (Brushed Titanium, Crystal Acrylic Block)
+ * - Editorial & Exhibition Posters (Mother of Pearl, Cotton Letterpress)
+ * - Sports Cards (Cracked Ice, Superfractor 1/1)
+ * - Manga & TCG Collectibles (SAR Etched, Crystal Prism, Liquid Gold)
+ * User-imported works stay 100% local in browser IndexedDB or git-ignored `assets/local-cards.json`.
  */
 
 export const CARD_BACK_DEFAULT = './assets/card-back-prism.webp';
 
 export const BUILTIN_CARDS = [
   {
+    id: 'atelier-obsidian-vip',
+    category: 'brand',
+    nameZh: '曜石私享 · 品牌会员卡',
+    nameEn: 'Atelier Noir · VIP Pass',
+    setZh: '品牌与服务文案演示 · 拉丝钛金 + 亚克力砖',
+    setEn: 'Brand Service Pass · Brushed Titanium + Crystal Block',
+    rarity: 'VIP PASS',
+    gradeLabel: {
+      topLeft: 'ATELIER NOIR · PRIVATE CONCIERGE',
+      subLeft: 'FOUNDING MEMBER · NO. 0018',
+      topRight: 'VIP',
+      grade: 'TITANIUM',
+      cert: 'AN-2026-0018',
+    },
+    defaultFinish: 'brushed_titanium',
+    defaultDepth: 1.35,
+    defaultGlow: 0.45,
+    defaultSlab: 'crystal',
+    back: './assets/cards/atelier-obsidian-vip/back.webp',
+    layers: {
+      bg: './assets/cards/atelier-obsidian-vip/bg.webp',
+      character: './assets/cards/atelier-obsidian-vip/character.webp',
+      ui: './assets/cards/atelier-obsidian-vip/ui.webp',
+      structure: './assets/cards/atelier-obsidian-vip/structure.webp',
+    },
+    thumb: './assets/cards/atelier-obsidian-vip/thumb.webp',
+  },
+  {
+    id: 'kyoto-mist-poster',
+    category: 'poster',
+    nameZh: '浮世晴岚 · 展览海报',
+    nameEn: 'Kyoto Mist · Art Print',
+    setZh: '海报与文创演示 · 螺钿贝母 + 高透亚克力砖',
+    setEn: 'Exhibition Poster · Mother of Pearl + Crystal Block',
+    rarity: 'POSTER',
+    gradeLabel: {
+      topLeft: 'AUTUMN EXHIBITION · 2026',
+      subLeft: 'KYOTO MIST · GALLERY EDITION',
+      topRight: 'HALL IV',
+      grade: 'EDITION 1',
+      cert: 'EX-2026-0401',
+    },
+    defaultFinish: 'mother_of_pearl',
+    defaultDepth: -1.45,
+    defaultGlow: 0.42,
+    defaultSlab: 'crystal',
+    layers: {
+      bg: './assets/cards/kyoto-mist-poster/bg.webp',
+      character: './assets/cards/kyoto-mist-poster/character.webp',
+      ui: './assets/cards/kyoto-mist-poster/ui.webp',
+      structure: './assets/cards/kyoto-mist-poster/structure.webp',
+    },
+    thumb: './assets/cards/kyoto-mist-poster/thumb.webp',
+  },
+  {
     id: 'hyper-dunk-09',
+    category: 'cards',
     nameZh: '超能暴扣 #09',
     nameEn: 'Hyper Dunk #09',
     setZh: '球星卡演示 · Cracked Ice 碎冰折',
@@ -37,6 +96,7 @@ export const BUILTIN_CARDS = [
   },
   {
     id: 'golden-striker-10',
+    category: 'cards',
     nameZh: '黄金倒钩 1/1',
     nameEn: 'Golden Striker 1/1',
     setZh: '球星卡演示 · Superfractor 螺旋金折',
@@ -63,6 +123,7 @@ export const BUILTIN_CARDS = [
   },
   {
     id: 'captain-nova',
+    category: 'cards',
     nameZh: '星海船长 SEC',
     nameEn: 'Captain Nova SEC',
     setZh: '漫画卡演示 · 银金浮雕 + 黑白漫格',
@@ -89,6 +150,7 @@ export const BUILTIN_CARDS = [
   },
   {
     id: 'kitsune-eclipse',
+    category: 'cards',
     nameZh: '赤月九尾 · 001',
     nameEn: 'Kitsune Eclipse',
     setZh: 'TCG 演示 · SAR 同心指纹压纹',
@@ -115,6 +177,7 @@ export const BUILTIN_CARDS = [
   },
   {
     id: 'astral-leviathan',
+    category: 'cards',
     nameZh: '星界幻龙 · 002',
     nameEn: 'Astral Leviathan',
     setZh: 'TCG 演示 · Voronoi 水晶碎钻',
@@ -141,6 +204,7 @@ export const BUILTIN_CARDS = [
   },
   {
     id: 'solaria-aegis',
+    category: 'cards',
     nameZh: '鎏金圣刃 · 003',
     nameEn: 'Solaria Aegis',
     setZh: 'TCG 演示 · SP 液态鎏金',
