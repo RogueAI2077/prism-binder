@@ -75,7 +75,6 @@ const I18N = {
   zh: {
     subtitle: '2.5D / 3D 空间藏品展馆与私人卡册',
     importBtn: '+ 导入作品',
-    showcaseBtn: '空间大屏 ↗',
     deployBtn: '部署 & Skill',
     themeDark: '黑底',
     themeLight: '白底',
@@ -178,7 +177,6 @@ const I18N = {
   en: {
     subtitle: '2.5D / 3D Spatial Collectible Gallery & Vault',
     importBtn: '+ Import',
-    showcaseBtn: 'Showcase ↗',
     deployBtn: 'Deploy & Skill',
     themeDark: 'Dark',
     themeLight: 'Light',
@@ -434,7 +432,6 @@ const dom = {
   subtitle: document.getElementById('brandSub'),
   langBtn: document.getElementById('langBtn'),
   importBtn: document.getElementById('importBtn'),
-  showcaseBtn: document.getElementById('showcaseBtn'),
   deployBtn: document.getElementById('deployBtn'),
   themeDarkBtn: document.getElementById('themeDarkBtn'),
   themeLightBtn: document.getElementById('themeLightBtn'),
@@ -673,7 +670,6 @@ function renderVideoPresets() {
 function updateLabels() {
   dom.subtitle.textContent = t('subtitle');
   dom.importBtn.textContent = t('importBtn');
-  if (dom.showcaseBtn) dom.showcaseBtn.textContent = t('showcaseBtn');
   dom.deployBtn.textContent = t('deployBtn');
   if (dom.themeDarkBtn) dom.themeDarkBtn.textContent = t('themeDark');
   if (dom.themeLightBtn) dom.themeLightBtn.textContent = t('themeLight');
